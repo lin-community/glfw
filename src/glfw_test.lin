@@ -1,0 +1,235 @@
+@file:When(BuildTarget.IS_TEST)
+
+import std.ffi
+import std.testing
+
+@Test
+fun TestConstantsAndSymbolicHelpers(t: ^testing.Test) {
+	// Version & boolean constants from GLFW 3.4
+	t.Equal(GLFW_VERSION_MAJOR, 3)
+	t.Equal(GLFW_VERSION_MINOR, 4)
+	t.Equal(GLFW_VERSION_REVISION, 0)
+	t.Equal(GLFW_TRUE, 1)
+	t.Equal(GLFW_FALSE, 0)
+
+	// Input constants
+	t.Equal(GLFW_RELEASE, 0)
+	t.Equal(GLFW_PRESS, 1)
+	t.Equal(GLFW_REPEAT, 2)
+	t.Equal(GLFW_KEY_SPACE, 32)
+	t.Equal(GLFW_KEY_ESCAPE, 256)
+	t.Equal(GLFW_KEY_ENTER, 257)
+	t.Equal(GLFW_MOUSE_BUTTON_LEFT, 0)
+	t.Equal(GLFW_MOUSE_BUTTON_RIGHT, 1)
+	t.Equal(GLFW_MOUSE_BUTTON_MIDDLE, 2)
+
+	// Modifier bitflags
+	let mods = GLFW_MOD_SHIFT | GLFW_MOD_CONTROL | GLFW_MOD_ALT
+	t.Assert(ModsHasShift(mods))
+	t.Assert(ModsHasControl(mods))
+	t.Assert(ModsHasAlt(mods))
+	t.Assert(!ModsHasSuper(mods))
+	t.Assert(ModsHasSuper(GLFW_MOD_SUPER))
+
+	// Symbolic helpers
+	t.Equal(ErrorCodeName(ERR_LIBRARY_NOT_FOUND), "ERR_LIBRARY_NOT_FOUND")
+	t.Equal(ErrorCodeName(ERR_SYMBOL_NOT_FOUND), "ERR_SYMBOL_NOT_FOUND")
+	t.Equal(ErrorCodeName(ERR_NOT_INITIALIZED), "ERR_NOT_INITIALIZED")
+	t.Equal(ErrorCodeName(ERR_OBJECT_DESTROYED), "ERR_OBJECT_DESTROYED")
+	t.Equal(ErrorCodeName(ERR_INVALID_ARGUMENT), "ERR_INVALID_ARGUMENT")
+	t.Equal(ErrorCodeName(ERR_INIT_FAILED), "ERR_INIT_FAILED")
+	t.Equal(ErrorCodeName(ERR_WINDOW_CREATION_FAILED), "ERR_WINDOW_CREATION_FAILED")
+	t.Equal(ErrorCodeName(ERR_GLFW_ERROR), "ERR_GLFW_ERROR")
+	t.Equal(ErrorCodeName(-999), "ERR_UNKNOWN")
+
+	t.Equal(GlfwErrorCodeName(GLFW_NO_ERROR), "GLFW_NO_ERROR")
+	t.Equal(GlfwErrorCodeName(GLFW_NOT_INITIALIZED), "GLFW_NOT_INITIALIZED")
+	t.Equal(GlfwErrorCodeName(GLFW_PLATFORM_ERROR), "GLFW_PLATFORM_ERROR")
+	t.Equal(GlfwErrorCodeName(GLFW_PLATFORM_UNAVAILABLE), "GLFW_PLATFORM_UNAVAILABLE")
+	t.Equal(GlfwErrorCodeName(0x7FFFFFFF), "GLFW_UNKNOWN_ERROR")
+
+	t.Equal(PlatformName(GLFW_PLATFORM_WIN32), "Win32")
+	t.Equal(PlatformName(GLFW_PLATFORM_COCOA), "Cocoa")
+	t.Equal(PlatformName(GLFW_PLATFORM_WAYLAND), "Wayland")
+	t.Equal(PlatformName(GLFW_PLATFORM_X11), "X11")
+	t.Equal(PlatformName(GLFW_PLATFORM_NULL), "Null")
+	t.Equal(PlatformName(999), "Unknown")
+
+	t.Equal(ActionName(GLFW_RELEASE), "Release")
+	t.Equal(ActionName(GLFW_PRESS), "Press")
+	t.Equal(ActionName(GLFW_REPEAT), "Repeat")
+	t.Equal(KeyName(GLFW_KEY_ESCAPE), "Escape")
+	t.Equal(KeyName(GLFW_KEY_SPACE), "Space")
+	t.Equal(KeyName(999), "Key(999)")
+	t.Equal(MouseButtonName(GLFW_MOUSE_BUTTON_LEFT), "Left")
+	t.Equal(MouseButtonName(GLFW_MOUSE_BUTTON_RIGHT), "Right")
+	t.Equal(MouseButtonName(GLFW_MOUSE_BUTTON_MIDDLE), "Middle")
+	t.Equal(MouseButtonName(4), "Button(4)")
+}
+
+@Test
+fun TestStructAbiLayouts(t: ^testing.Test) {
+	let ptrSize = SizeOf[USize]()
+
+	// GLFWvidmode: 6 x I32 = 24 bytes
+	t.Equal(SizeOf[GLFWvidmode](), 24)
+	t.Equal(OffsetOf[GLFWvidmode]("width"), 0)
+	t.Equal(OffsetOf[GLFWvidmode]("height"), 4)
+	t.Equal(OffsetOf[GLFWvidmode]("redBits"), 8)
+	t.Equal(OffsetOf[GLFWvidmode]("greenBits"), 12)
+	t.Equal(OffsetOf[GLFWvidmode]("blueBits"), 16)
+	t.Equal(OffsetOf[GLFWvidmode]("refreshRate"), 20)
+
+	// GLFWimage: { width: I32, height: I32, pixels: ?*U8 }
+	t.Equal(OffsetOf[GLFWimage]("width"), 0)
+	t.Equal(OffsetOf[GLFWimage]("height"), 4)
+	t.Equal(OffsetOf[GLFWimage]("pixels"), 8)
+	t.Equal(SizeOf[GLFWimage](), 8 + ptrSize)
+
+	// GLFWgammaramp: { red, green, blue: ?*U16, size: U32 }
+	t.Equal(OffsetOf[GLFWgammaramp]("red"), 0)
+	t.Equal(OffsetOf[GLFWgammaramp]("green"), ptrSize)
+	t.Equal(OffsetOf[GLFWgammaramp]("blue"), 2 * ptrSize)
+	t.Equal(OffsetOf[GLFWgammaramp]("size"), 3 * ptrSize)
+
+	// GLFWgamepadstate: { buttons: [U8; 15], axes: [F32; 6] } -> 15 + 1 pad + 24 = 40 bytes
+	t.Equal(OffsetOf[GLFWgamepadstate]("buttons"), 0)
+	t.Equal(OffsetOf[GLFWgamepadstate]("axes"), 16)
+	t.Equal(SizeOf[GLFWgamepadstate](), 40)
+
+	// GLFWallocator: 4 pointers
+	t.Equal(SizeOf[GLFWallocator](), 4 * ptrSize)
+}
+
+@Test
+fun TestErrorsVersionVideoModeAndHints(t: ^testing.Test) {
+	let loadErr = LoadError.New(ERR_LIBRARY_NOT_FOUND, "missing glfw3.dll")
+	let err = GlfwError.FromLoadError(loadErr)
+	t.Assert(err.IsLibraryMissing())
+	t.Assert(!err.IsDestroyed())
+	t.Equal(err.ToString(), "ERR_LIBRARY_NOT_FOUND(-1): missing glfw3.dll")
+
+	let nativeErr = GlfwError.FromGlfw(ERR_WINDOW_CREATION_FAILED, GLFW_PLATFORM_ERROR, "no display")
+	t.Equal(nativeErr.ToString(), "ERR_WINDOW_CREATION_FAILED(-7, GLFW_PLATFORM_ERROR): no display")
+
+	let destroyedErr = GlfwError.New(ERR_OBJECT_DESTROYED, "window destroyed")
+	t.Assert(destroyedErr.IsDestroyed())
+
+	let ver = VersionInfo{ major: 3; minor: 4; rev: 0 }
+	t.Equal(ver.ToString(), "3.4.0")
+
+	let rawMode = GLFWvidmode{
+		width: 2560
+		height: 1440
+		redBits: 8
+		greenBits: 8
+		blueBits: 8
+		refreshRate: 144
+	}
+	let mode = VideoMode.FromRaw(rawMode)
+	t.Equal(mode.ColorBits(), 24)
+	t.Equal(mode.ToString(), "2560x1440@144Hz (24bpp)")
+
+	let defHints = WindowHints.Default()
+	t.Assert(defHints.resizable)
+	t.Assert(defHints.visible)
+	t.Equal(defHints.clientApi, GLFW_OPENGL_API)
+
+	let noApi = WindowHints.NoApi()
+	t.Equal(noApi.clientApi, GLFW_NO_API)
+
+	let glCore = WindowHints.OpenGLCore(4, 6)
+	t.Equal(glCore.contextVersionMajor, 4)
+	t.Equal(glCore.contextVersionMinor, 6)
+	t.Equal(glCore.openglProfile, GLFW_OPENGL_CORE_PROFILE)
+	t.Assert(glCore.openglForwardCompat)
+
+	// High-res timer conversion helper
+	t.Equal(TimerTicksToSeconds(0, 0), 0.0)
+	t.Equal(TimerTicksToSeconds(2500000, 1000000), 2.5)
+}
+
+@Test
+fun TestEventQueueAndCallbackTrampolines(t: ^testing.Test) {
+	let q = EventQueue.New()
+	t.Assert(q.IsEmpty())
+	t.Equal(q.Len(), 0)
+
+	q.Push(.Key(GLFW_KEY_ESCAPE, 1, GLFW_PRESS, GLFW_MOD_SHIFT))
+	q.Push(.Char(65))
+	q.Push(.MouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS, 0))
+	q.Push(.CursorPos(120.5, 240.25))
+	q.Push(.CursorEnter(true))
+	q.Push(.Scroll(0.0, -1.5))
+	q.Push(.WindowPos(100, 200))
+	q.Push(.WindowSize(1280, 720))
+	q.Push(.FramebufferSize(2560, 1440))
+	q.Push(.ContentScale(2.0, 2.0))
+	q.Push(.WindowFocus(true))
+	q.Push(.WindowClose)
+
+	t.Equal(q.Len(), 12)
+	t.Assert(!q.IsEmpty())
+
+	let drained = q.Drain()
+	t.Equal(drained.Len(), 12)
+	t.Assert(q.IsEmpty())
+
+	match drained[0] {
+		.Key(key, scancode, action, mods) => {
+			t.Equal(key, GLFW_KEY_ESCAPE)
+			t.Equal(scancode, 1)
+			t.Equal(action, GLFW_PRESS)
+			t.Equal(mods, GLFW_MOD_SHIFT)
+		}
+		_ => t.Fail("expected first event to be Key")
+	}
+
+	match drained[7] {
+		.WindowSize(w, h) => {
+			t.Equal(w, 1280)
+			t.Equal(h, 720)
+		}
+		_ => t.Fail("expected 8th event to be WindowSize")
+	}
+
+	// Verify C callback trampolines produce valid non-null CFunc addresses
+	t.Assert(ffi.CFunc.Of(TrampolineKey).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineMouseButton).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineCursorPos).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineScroll).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineWindowSize).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineWindowClose).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineFramebufferSize).Addr() != 0)
+}
+
+@Test
+fun TestLibraryCandidateResolution(t: ^testing.Test) {
+	let win = ResolveLibraryCandidates("C:\\custom\\glfw3.dll", "C:\\env\\glfw3.dll", "windows")
+	t.Assert(win.Len() >= 4)
+	t.Equal(win[0], "C:\\custom\\glfw3.dll")
+	t.Equal(win[1], "C:\\env\\glfw3.dll")
+	t.Equal(win[2], "glfw3.dll")
+
+	let mac = ResolveLibraryCandidates("", "", "macos")
+	t.Assert(mac.Len() >= 3)
+	t.Equal(mac[0], "libglfw.3.dylib")
+
+	let lin = ResolveLibraryCandidates("", "", "linux")
+	t.Assert(lin.Len() >= 3)
+	t.Equal(lin[0], "libglfw.so.3")
+}
+
+@Test
+fun TestMissingLibraryGracefulFailure(t: ^testing.Test) {
+	match Glfw.InitWithLibrary("nonexistent_glfw3_98765.dll") {
+		.Ok(g) => {
+			g.Terminate()
+			t.Fail("expected missing library to return ERR_LIBRARY_NOT_FOUND")
+		}
+		.Err(e) => {
+			t.Assert(e.IsLibraryMissing())
+			t.Equal(e.code, ERR_LIBRARY_NOT_FOUND)
+		}
+	}
+}

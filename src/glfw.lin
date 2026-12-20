@@ -1,0 +1,1344 @@
+//! Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src/raw.lin`.
+
+import std.ffi
+
+// --- Binding Error Codes ---
+
+// Note: ERR_LIBRARY_NOT_FOUND (-1) and ERR_SYMBOL_NOT_FOUND (-2) are generated in `src/raw.lin`.
+
+pub const ERR_NOT_INITIALIZED: I32 = -3
+pub const ERR_OBJECT_DESTROYED: I32 = -4
+pub const ERR_INVALID_ARGUMENT: I32 = -5
+pub const ERR_INIT_FAILED: I32 = -6
+pub const ERR_WINDOW_CREATION_FAILED: I32 = -7
+pub const ERR_GLFW_ERROR: I32 = -8
+
+/// Returns a human-readable symbolic name for a `glfw` binding error code.
+pub fun ErrorCodeName(code: I32) -> String {
+	match code {
+		-1 => "ERR_LIBRARY_NOT_FOUND"
+		-2 => "ERR_SYMBOL_NOT_FOUND"
+		-3 => "ERR_NOT_INITIALIZED"
+		-4 => "ERR_OBJECT_DESTROYED"
+		-5 => "ERR_INVALID_ARGUMENT"
+		-6 => "ERR_INIT_FAILED"
+		-7 => "ERR_WINDOW_CREATION_FAILED"
+		-8 => "ERR_GLFW_ERROR"
+		_ => "ERR_UNKNOWN"
+	}
+}
+
+/// Returns a human-readable name for a native GLFW error code (`GLFW_*`).
+pub fun GlfwErrorCodeName(glfwCode: I32) -> String {
+	match glfwCode {
+		0 => "GLFW_NO_ERROR"
+		0x00010001 => "GLFW_NOT_INITIALIZED"
+		0x00010002 => "GLFW_NO_CURRENT_CONTEXT"
+		0x00010003 => "GLFW_INVALID_ENUM"
+		0x00010004 => "GLFW_INVALID_VALUE"
+		0x00010005 => "GLFW_OUT_OF_MEMORY"
+		0x00010006 => "GLFW_API_UNAVAILABLE"
+		0x00010007 => "GLFW_VERSION_UNAVAILABLE"
+		0x00010008 => "GLFW_PLATFORM_ERROR"
+		0x00010009 => "GLFW_FORMAT_UNAVAILABLE"
+		0x0001000A => "GLFW_NO_WINDOW_CONTEXT"
+		0x0001000B => "GLFW_CURSOR_UNAVAILABLE"
+		0x0001000C => "GLFW_FEATURE_UNAVAILABLE"
+		0x0001000D => "GLFW_FEATURE_UNIMPLEMENTED"
+		0x0001000E => "GLFW_PLATFORM_UNAVAILABLE"
+		_ => "GLFW_UNKNOWN_ERROR"
+	}
+}
+
+/// Returns a human-readable name for a GLFW platform constant (`GLFW_PLATFORM_*`).
+pub fun PlatformName(platform: I32) -> String {
+	match platform {
+		0x00060000 => "Any"
+		0x00060001 => "Win32"
+		0x00060002 => "Cocoa"
+		0x00060003 => "Wayland"
+		0x00060004 => "X11"
+		0x00060005 => "Null"
+		_ => "Unknown"
+	}
+}
+
+/// Returns a human-readable name for a GLFW key/button action (`GLFW_RELEASE`, `GLFW_PRESS`, `GLFW_REPEAT`).
+pub fun ActionName(action: I32) -> String {
+	match action {
+		0 => "Release"
+		1 => "Press"
+		2 => "Repeat"
+		_ => "Unknown"
+	}
+}
+
+/// Returns a human-readable name for common GLFW key codes.
+pub fun KeyName(key: I32) -> String {
+	match key {
+		32 => "Space"
+		256 => "Escape"
+		257 => "Enter"
+		258 => "Tab"
+		259 => "Backspace"
+		262 => "Right"
+		263 => "Left"
+		264 => "Down"
+		265 => "Up"
+		65 => "A"
+		68 => "D"
+		83 => "S"
+		87 => "W"
+		_ => "Key(" + I64ToString(key as I64) + ")"
+	}
+}
+
+/// Returns a human-readable name for a GLFW mouse button constant.
+pub fun MouseButtonName(button: I32) -> String {
+	match button {
+		0 => "Left"
+		1 => "Right"
+		2 => "Middle"
+		_ => "Button(" + I64ToString(button as I64) + ")"
+	}
+}
+
+/// Returns `true` if the `GLFW_MOD_SHIFT` bit is set in `mods`.
+pub fun ModsHasShift(mods: I32) -> Bool {
+	mods & GLFW_MOD_SHIFT != 0
+}
+
+/// Returns `true` if the `GLFW_MOD_CONTROL` bit is set in `mods`.
+pub fun ModsHasControl(mods: I32) -> Bool {
+	mods & GLFW_MOD_CONTROL != 0
+}
+
+/// Returns `true` if the `GLFW_MOD_ALT` bit is set in `mods`.
+pub fun ModsHasAlt(mods: I32) -> Bool {
+	mods & GLFW_MOD_ALT != 0
+}
+
+/// Returns `true` if the `GLFW_MOD_SUPER` bit is set in `mods`.
+pub fun ModsHasSuper(mods: I32) -> Bool {
+	mods & GLFW_MOD_SUPER != 0
+}
+
+/// Converts raw high-resolution timer ticks and frequency into seconds.
+pub fun TimerTicksToSeconds(ticks: U64, frequency: U64) -> F64 {
+	if frequency == 0 { return 0.0 }
+	ticks as F64 / frequency as F64
+}
+
+/// Structured error returned by `glfw` loader, initialization, window creation, and native GLFW calls.
+pub struct GlfwError {
+	pub code: I32
+	pub glfwCode: I32
+	pub message: String
+}
+
+def GlfwError {
+	/// Constructs a binding error with an explicit error code and message.
+	pub fun New(code: I32, message: String) -> GlfwError {
+		GlfwError{ code: code; glfwCode: GLFW_NO_ERROR; message: message }
+	}
+
+	/// Wraps a dynamic library `LoadError` into a `GlfwError`.
+
+	pub fun FromLoadError(err: LoadError) -> GlfwError {
+		GlfwError{ code: err.code; glfwCode: GLFW_NO_ERROR; message: err.message }
+	}
+
+	/// Constructs an error carrying a native GLFW error code.
+
+	pub fun FromGlfw(code: I32, glfwCode: I32, message: String) -> GlfwError {
+		GlfwError{ code: code; glfwCode: glfwCode; message: message }
+	}
+
+	/// Returns `true` if the GLFW shared library could not be loaded.
+
+	pub fun IsLibraryMissing(self) -> Bool {
+		self.code == ERR_LIBRARY_NOT_FOUND
+	}
+
+	/// Returns `true` if an operation was attempted on a destroyed window or terminated context.
+
+	pub fun IsDestroyed(self) -> Bool {
+		self.code == ERR_OBJECT_DESTROYED || self.code == ERR_NOT_INITIALIZED
+	}
+
+	/// Formats the error as a readable diagnostic string.
+
+	pub fun ToString(self) -> String {
+		let name = ErrorCodeName(self.code)
+		if self.glfwCode != GLFW_NO_ERROR {
+			return name + "(" + I64ToString(self.code as I64) + ", " + GlfwErrorCodeName(self.glfwCode) + "): " + self.message
+		}
+		name + "(" + I64ToString(self.code as I64) + "): " + self.message
+	}
+}
+
+// --- Geometry, Version, VideoMode & Window Hints ---
+
+/// 2D integer size (width, height).
+pub struct Size2i {
+	pub width: I32
+	pub height: I32
+}
+
+/// 2D integer position (x, y).
+pub struct Pos2i {
+	pub x: I32
+	pub y: I32
+}
+
+/// 2D floating-point cursor position (x, y).
+pub struct Pos2f {
+	pub x: F64
+	pub y: F64
+}
+
+/// 2D floating-point content scale (x, y).
+pub struct Scale2f {
+	pub x: F32
+	pub y: F32
+}
+
+/// Monitor workarea rectangle in screen coordinates.
+pub struct MonitorWorkarea {
+	pub x: I32
+	pub y: I32
+	pub width: I32
+	pub height: I32
+}
+
+/// Runtime GLFW semantic version (`major.minor.revision`).
+pub struct VersionInfo {
+	pub major: I32
+	pub minor: I32
+	pub rev: I32
+}
+
+def VersionInfo {
+	/// Formats the version as `"major.minor.rev"`.
+	pub fun ToString(self) -> String {
+		I64ToString(self.major as I64) + "." + I64ToString(self.minor as I64) + "." + I64ToString(self.rev as I64)
+	}
+}
+
+/// High-level copy of a monitor's `GLFWvidmode`.
+pub struct VideoMode {
+	pub width: I32
+	pub height: I32
+	pub redBits: I32
+	pub greenBits: I32
+	pub blueBits: I32
+	pub refreshRate: I32
+}
+
+def VideoMode {
+	/// Copies fields from a raw `GLFWvidmode`.
+	pub fun FromRaw(raw: GLFWvidmode) -> VideoMode {
+		VideoMode{
+			width: raw.width
+			height: raw.height
+			redBits: raw.redBits
+			greenBits: raw.greenBits
+			blueBits: raw.blueBits
+			refreshRate: raw.refreshRate
+		}
+	}
+
+	/// Returns total color bit depth (`redBits + greenBits + blueBits`).
+
+	pub fun ColorBits(self) -> I32 {
+		self.redBits + self.greenBits + self.blueBits
+	}
+
+	/// Formats the video mode as `"1920x1080@60Hz (24bpp)"`.
+
+	pub fun ToString(self) -> String {
+		I64ToString(self.width as I64) + "x" + I64ToString(self.height as I64) + "@" + I64ToString(self.refreshRate as I64) + "Hz (" + I64ToString(self.ColorBits() as I64) + "bpp)"
+	}
+}
+
+/// Declarative window creation hints applied via `Glfw.ApplyWindowHints` or `Glfw.CreateWindowWithHints`.
+pub struct WindowHints {
+	pub resizable: Bool
+	pub visible: Bool
+	pub decorated: Bool
+	pub focused: Bool
+	pub floating: Bool
+	pub maximized: Bool
+	pub transparentFramebuffer: Bool
+	pub scaleToMonitor: Bool
+	pub samples: I32
+	pub clientApi: I32
+	pub contextVersionMajor: I32
+	pub contextVersionMinor: I32
+	pub openglProfile: I32
+	pub openglForwardCompat: Bool
+}
+
+def WindowHints {
+	/// Returns default GLFW window hints (resizable, visible, decorated, OpenGL client API).
+	pub fun Default() -> WindowHints {
+		WindowHints{
+			resizable: true
+			visible: true
+			decorated: true
+			focused: true
+			floating: false
+			maximized: false
+			transparentFramebuffer: false
+			scaleToMonitor: false
+			samples: 0
+			clientApi: GLFW_OPENGL_API
+			contextVersionMajor: 1
+			contextVersionMinor: 0
+			openglProfile: GLFW_OPENGL_ANY_PROFILE
+			openglForwardCompat: false
+		}
+	}
+
+	/// Returns hints configured for headless / Vulkan / WebGPU (`GLFW_NO_API`) windows.
+
+	pub fun NoApi() -> WindowHints {
+		var h = WindowHints.Default()
+		h.clientApi = GLFW_NO_API
+		h
+	}
+
+	/// Returns hints configured for an OpenGL Core Profile context (`major.minor`, forward-compatible).
+
+	pub fun OpenGLCore(major: I32, minor: I32) -> WindowHints {
+		var h = WindowHints.Default()
+		h.clientApi = GLFW_OPENGL_API
+		h.contextVersionMajor = major
+		h.contextVersionMinor = minor
+		h.openglProfile = GLFW_OPENGL_CORE_PROFILE
+		h.openglForwardCompat = true
+		h
+	}
+}
+
+fun BoolToGlfw(b: Bool) -> I32 {
+	if b {
+		GLFW_TRUE
+	} else {
+		GLFW_FALSE
+	}
+}
+
+// --- Window Event Queue & Callback Trampolines ---
+
+/// High-level event captured by `EventQueue` from GLFW keyboard, mouse, and window C callbacks.
+pub enum WindowEvent {
+	Key(I32, I32, I32, I32)
+	Char(U32)
+	MouseButton(I32, I32, I32)
+	CursorPos(F64, F64)
+	CursorEnter(Bool)
+	Scroll(F64, F64)
+	WindowPos(I32, I32)
+	WindowSize(I32, I32)
+	WindowClose
+	WindowRefresh
+	WindowFocus(Bool)
+	WindowIconify(Bool)
+	WindowMaximize(Bool)
+	FramebufferSize(I32, I32)
+	ContentScale(F32, F32)
+}
+
+/// Thread-local / window-bound FIFO queue of `WindowEvent`s populated by GLFW callbacks.
+pub struct EventQueue {
+	events: List[WindowEvent]
+}
+
+def EventQueue {
+	/// Creates an empty `EventQueue`.
+	pub fun New() -> EventQueue {
+		EventQueue{ events: [] }
+	}
+
+	/// Appends an event to the queue.
+
+	pub fun Push(self, ev: WindowEvent) {
+		self.events.Push(ev)
+	}
+
+	/// Returns the number of pending events.
+
+	pub fun Len(self) -> I64 {
+		self.events.Len()
+	}
+
+	/// Returns `true` if there are no pending events.
+
+	pub fun IsEmpty(self) -> Bool {
+		self.events.Len() == 0
+	}
+
+	/// Drains and returns all queued events in FIFO order, clearing the queue.
+
+	pub fun Drain(self) -> List[WindowEvent] {
+		let out: List[WindowEvent] = []
+		var i: I64 = 0
+		for i < self.events.Len() {
+			out.Push(self.events[i])
+			i += 1
+		}
+		self.events.Clear()
+		out
+	}
+
+	/// Clears all pending events.
+
+	pub fun Clear(self) {
+		self.events.Clear()
+	}
+}
+
+// Window callback bridge state stored via `ffi.GcHandle` in `glfwSetWindowUserPointer`.
+struct WindowCallbackBridge {
+	api: ^Api
+	queue: ^EventQueue
+}
+
+fun BridgeFromWindow(api: ^Api, window: ?*GLFWwindow) -> ?^EventQueue {
+	match api.glfwGetWindowUserPointer(window) {
+		.None => .None
+		.Some(rawPtr) => {
+			let handle = ffi.GcHandle.FromRaw(rawPtr as U64)
+			match handle.Get[WindowCallbackBridge]() {
+				.Some(bridge) => .Some(bridge.queue)
+				.None => .None
+			}
+		}
+	}
+}
+
+// Active global bridge registry for C trampolines (GLFW callbacks only pass `GLFWwindow*`, not `Api`).
+unsafe var gActiveApi: ?^Api = .None
+
+fun PushEventForWindow(window: ?*GLFWwindow, ev: WindowEvent) {
+	if let .Some(api) = unsafe gActiveApi {
+		if let .Some(q) = BridgeFromWindow(api, window) {
+			q.Push(ev)
+		}
+	}
+}
+
+fun TrampolineKey(window: ?*GLFWwindow, key: I32, scancode: I32, action: I32, mods: I32) {
+	PushEventForWindow(window, .Key(key, scancode, action, mods))
+}
+
+fun TrampolineChar(window: ?*GLFWwindow, codepoint: U32) {
+	PushEventForWindow(window, .Char(codepoint))
+}
+
+fun TrampolineMouseButton(window: ?*GLFWwindow, button: I32, action: I32, mods: I32) {
+	PushEventForWindow(window, .MouseButton(button, action, mods))
+}
+
+fun TrampolineCursorPos(window: ?*GLFWwindow, xpos: F64, ypos: F64) {
+	PushEventForWindow(window, .CursorPos(xpos, ypos))
+}
+
+fun TrampolineCursorEnter(window: ?*GLFWwindow, entered: I32) {
+	PushEventForWindow(window, .CursorEnter(entered != 0))
+}
+
+fun TrampolineScroll(window: ?*GLFWwindow, xoffset: F64, yoffset: F64) {
+	PushEventForWindow(window, .Scroll(xoffset, yoffset))
+}
+
+fun TrampolineWindowPos(window: ?*GLFWwindow, xpos: I32, ypos: I32) {
+	PushEventForWindow(window, .WindowPos(xpos, ypos))
+}
+
+fun TrampolineWindowSize(window: ?*GLFWwindow, width: I32, height: I32) {
+	PushEventForWindow(window, .WindowSize(width, height))
+}
+
+fun TrampolineWindowClose(window: ?*GLFWwindow) {
+	PushEventForWindow(window, .WindowClose)
+}
+
+fun TrampolineWindowRefresh(window: ?*GLFWwindow) {
+	PushEventForWindow(window, .WindowRefresh)
+}
+
+fun TrampolineWindowFocus(window: ?*GLFWwindow, focused: I32) {
+	PushEventForWindow(window, .WindowFocus(focused != 0))
+}
+
+fun TrampolineWindowIconify(window: ?*GLFWwindow, iconified: I32) {
+	PushEventForWindow(window, .WindowIconify(iconified != 0))
+}
+
+fun TrampolineWindowMaximize(window: ?*GLFWwindow, maximized: I32) {
+	PushEventForWindow(window, .WindowMaximize(maximized != 0))
+}
+
+fun TrampolineFramebufferSize(window: ?*GLFWwindow, width: I32, height: I32) {
+	PushEventForWindow(window, .FramebufferSize(width, height))
+}
+
+fun TrampolineContentScale(window: ?*GLFWwindow, xscale: F32, yscale: F32) {
+	PushEventForWindow(window, .ContentScale(xscale, yscale))
+}
+
+// --- Internal Helpers ---
+
+fun LoadGlfwApi(libPath: String) -> ^Api ! GlfwError {
+	match LoadApi(libPath) {
+		.Ok(api) => .Ok(api)
+		.Err(e) => .Err(GlfwError.FromLoadError(e))
+	}
+}
+
+fun QueryLastGlfwError(api: ^Api, fallbackCode: I32, fallbackMsg: String) -> GlfwError {
+	var descPtr: ?*U8 = .None
+	let glfwCode = api.glfwGetError(.Some(unsafe &descPtr))
+	let msg = match descPtr {
+		.Some(p) => unsafe ffi.StringFromC(p)
+		.None => fallbackMsg
+	}
+	GlfwError.FromGlfw(fallbackCode, glfwCode, msg)
+}
+
+// --- Monitor ---
+
+/// Handle to a connected physical monitor.
+pub struct Monitor {
+	api: ^Api
+	raw: ?*GLFWmonitor
+}
+
+def Monitor {
+	/// Returns `true` if this monitor handle is non-null.
+	pub fun IsValid(self) -> Bool {
+		match self.raw {
+			.Some(_) => true
+			.None => false
+		}
+	}
+
+	/// Returns the underlying `GLFWmonitor*` pointer.
+
+	pub fun Raw(self) -> ?*GLFWmonitor {
+		self.raw
+	}
+
+	/// Returns the human-readable UTF-8 name of the monitor.
+
+	pub fun Name(self) -> String {
+		if !self.IsValid() { return "" }
+		match self.api.glfwGetMonitorName(self.raw) {
+			.Some(p) => unsafe ffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Returns the position of the monitor's viewport on the virtual screen.
+
+	pub fun Pos(self) -> Pos2i {
+		var x: I32 = 0
+		var y: I32 = 0
+		if self.IsValid() {
+			self.api.glfwGetMonitorPos(self.raw, .Some(unsafe &x), .Some(unsafe &y))
+		}
+		Pos2i{ x: x; y: y }
+	}
+
+	/// Returns the monitor's workarea (excluding taskbars / menu bars).
+
+	pub fun Workarea(self) -> MonitorWorkarea {
+		var x: I32 = 0
+		var y: I32 = 0
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			self.api.glfwGetMonitorWorkarea(self.raw, .Some(unsafe &x), .Some(unsafe &y), .Some(unsafe &w), .Some(unsafe &h))
+		}
+		MonitorWorkarea{
+			x: x
+			y: y
+			width: w
+			height: h
+		}
+	}
+
+	/// Returns the physical size of the display area in millimeters.
+
+	pub fun PhysicalSizeMm(self) -> Size2i {
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			self.api.glfwGetMonitorPhysicalSize(self.raw, .Some(unsafe &w), .Some(unsafe &h))
+		}
+		Size2i{ width: w; height: h }
+	}
+
+	/// Returns the content scale (DPI scaling ratio) for the monitor.
+
+	pub fun ContentScale(self) -> Scale2f {
+		var sx: F32 = 1.0
+		var sy: F32 = 1.0
+		if self.IsValid() {
+			self.api.glfwGetMonitorContentScale(self.raw, .Some(unsafe &sx), .Some(unsafe &sy))
+		}
+		Scale2f{ x: sx; y: sy }
+	}
+
+	/// Returns the current active `VideoMode` of the monitor.
+
+	pub fun VideoMode(self) -> ?VideoMode {
+		if !self.IsValid() { return .None }
+		match self.api.glfwGetVideoMode(self.raw) {
+			.Some(ptr) => .Some(VideoMode.FromRaw(unsafe ptr[0]))
+			.None => .None
+		}
+	}
+
+	/// Returns all supported `VideoMode`s for the monitor.
+
+	pub fun VideoModes(self) -> List[VideoMode] {
+		let out: List[VideoMode] = []
+		if !self.IsValid() { return out }
+		var count: I32 = 0
+		if let .Some(ptr) = self.api.glfwGetVideoModes(self.raw, .Some(unsafe &count)) {
+			var i: I64 = 0
+			for i < count as I64 {
+				out.Push(VideoMode.FromRaw(unsafe ptr[i]))
+				i += 1
+			}
+		}
+		out
+	}
+}
+
+// --- Window ---
+
+struct WindowState {
+	api: ^Api
+	raw: ?*GLFWwindow
+	bridgeHandle: ffi.GcHandle
+	eventQueue: ?^EventQueue
+}
+
+/// Managed GLFW window handle. Destroy with `defer win.Destroy()`.
+pub struct Window {
+	state: ^WindowState
+}
+
+def Window {
+	/// Returns `true` if the window has not been destroyed.
+	pub fun IsValid(self) -> Bool {
+		match self.state.raw {
+			.Some(_) => true
+			.None => false
+		}
+	}
+
+	/// Returns the underlying `GLFWwindow*` pointer.
+
+	pub fun Raw(self) -> ?*GLFWwindow {
+		self.state.raw
+	}
+
+	/// Returns `true` if the user or OS has requested the window to close.
+
+	pub fun ShouldClose(self) -> Bool {
+		if !self.IsValid() { return true }
+		self.state.api.glfwWindowShouldClose(self.state.raw) != 0
+	}
+
+	/// Sets the window's close flag.
+
+	pub fun SetShouldClose(self, value: Bool) {
+		if self.IsValid() {
+			self.state.api.glfwSetWindowShouldClose(self.state.raw, BoolToGlfw(value))
+		}
+	}
+
+	/// Updates the UTF-8 window title.
+
+	pub fun SetTitle(self, title: String) {
+		if !self.IsValid() { return }
+		let ctitle = unsafe ffi.ToCString(title)
+		defer {
+			unsafe ffi.Free(ctitle as *ffi.CVoid)
+		}
+		self.state.api.glfwSetWindowTitle(self.state.raw, .Some(ctitle))
+	}
+
+	/// Returns the window size in screen coordinates.
+
+	pub fun GetSize(self) -> Size2i {
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			self.state.api.glfwGetWindowSize(self.state.raw, .Some(unsafe &w), .Some(unsafe &h))
+		}
+		Size2i{ width: w; height: h }
+	}
+
+	/// Resizes the window to `width x height` in screen coordinates.
+
+	pub fun SetSize(self, width: I32, height: I32) {
+		if self.IsValid() && width > 0 && height > 0 {
+			self.state.api.glfwSetWindowSize(self.state.raw, width, height)
+		}
+	}
+
+	/// Returns the framebuffer size in pixels (accounts for HiDPI scaling).
+
+	pub fun GetFramebufferSize(self) -> Size2i {
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			self.state.api.glfwGetFramebufferSize(self.state.raw, .Some(unsafe &w), .Some(unsafe &h))
+		}
+		Size2i{ width: w; height: h }
+	}
+
+	/// Returns the window position in screen coordinates.
+
+	pub fun GetPos(self) -> Pos2i {
+		var x: I32 = 0
+		var y: I32 = 0
+		if self.IsValid() {
+			self.state.api.glfwGetWindowPos(self.state.raw, .Some(unsafe &x), .Some(unsafe &y))
+		}
+		Pos2i{ x: x; y: y }
+	}
+
+	/// Moves the window to `(x, y)` in screen coordinates.
+
+	pub fun SetPos(self, x: I32, y: I32) {
+		if self.IsValid() {
+			self.state.api.glfwSetWindowPos(self.state.raw, x, y)
+		}
+	}
+
+	/// Returns the content scale (DPI ratio) of the window.
+
+	pub fun GetContentScale(self) -> Scale2f {
+		var sx: F32 = 1.0
+		var sy: F32 = 1.0
+		if self.IsValid() {
+			self.state.api.glfwGetWindowContentScale(self.state.raw, .Some(unsafe &sx), .Some(unsafe &sy))
+		}
+		Scale2f{ x: sx; y: sy }
+	}
+
+	/// Queries a window attribute (`GLFW_FOCUSED`, `GLFW_VISIBLE`, `GLFW_RESIZABLE`, etc.).
+
+	pub fun GetAttrib(self, attrib: I32) -> I32 {
+		if !self.IsValid() { return 0 }
+		self.state.api.glfwGetWindowAttrib(self.state.raw, attrib)
+	}
+
+	/// Updates a mutable window attribute (`GLFW_DECORATED`, `GLFW_RESIZABLE`, `GLFW_FLOATING`, etc.).
+
+	pub fun SetAttrib(self, attrib: I32, value: I32) {
+		if self.IsValid() {
+			self.state.api.glfwSetWindowAttrib(self.state.raw, attrib, value)
+		}
+	}
+
+	/// Shows a hidden window.
+
+	pub fun Show(self) {
+		if self.IsValid() {
+			self.state.api.glfwShowWindow(self.state.raw)
+		}
+	}
+
+	/// Hides the window.
+
+	pub fun Hide(self) {
+		if self.IsValid() {
+			self.state.api.glfwHideWindow(self.state.raw)
+		}
+	}
+
+	/// Brings the window to front and gives it input focus.
+
+	pub fun Focus(self) {
+		if self.IsValid() {
+			self.state.api.glfwFocusWindow(self.state.raw)
+		}
+	}
+
+	/// Minimizes (iconifies) the window.
+
+	pub fun Iconify(self) {
+		if self.IsValid() {
+			self.state.api.glfwIconifyWindow(self.state.raw)
+		}
+	}
+
+	/// Restores a minimized or maximized window.
+
+	pub fun Restore(self) {
+		if self.IsValid() {
+			self.state.api.glfwRestoreWindow(self.state.raw)
+		}
+	}
+
+	/// Maximizes the window.
+
+	pub fun Maximize(self) {
+		if self.IsValid() {
+			self.state.api.glfwMaximizeWindow(self.state.raw)
+		}
+	}
+
+	/// Makes the OpenGL / OpenGL ES context of this window current on the calling thread.
+
+	pub fun MakeContextCurrent(self) {
+		if self.IsValid() {
+			self.state.api.glfwMakeContextCurrent(self.state.raw)
+		}
+	}
+
+	/// Swaps the front and back buffers of this window.
+
+	pub fun SwapBuffers(self) {
+		if self.IsValid() {
+			self.state.api.glfwSwapBuffers(self.state.raw)
+		}
+	}
+
+	/// Returns the last reported state of a keyboard key (`GLFW_PRESS` or `GLFW_RELEASE`).
+
+	pub fun GetKey(self, key: I32) -> I32 {
+		if !self.IsValid() { return GLFW_RELEASE }
+		self.state.api.glfwGetKey(self.state.raw, key)
+	}
+
+	/// Returns the last reported state of a mouse button (`GLFW_PRESS` or `GLFW_RELEASE`).
+
+	pub fun GetMouseButton(self, button: I32) -> I32 {
+		if !self.IsValid() { return GLFW_RELEASE }
+		self.state.api.glfwGetMouseButton(self.state.raw, button)
+	}
+
+	/// Returns the cursor position relative to the content area of the window.
+
+	pub fun GetCursorPos(self) -> Pos2f {
+		var x: F64 = 0.0
+		var y: F64 = 0.0
+		if self.IsValid() {
+			self.state.api.glfwGetCursorPos(self.state.raw, .Some(unsafe &x), .Some(unsafe &y))
+		}
+		Pos2f{ x: x; y: y }
+	}
+
+	/// Sets the cursor position relative to the content area of the window.
+
+	pub fun SetCursorPos(self, x: F64, y: F64) {
+		if self.IsValid() {
+			self.state.api.glfwSetCursorPos(self.state.raw, x, y)
+		}
+	}
+
+	/// Sets an input mode (e.g. `GLFW_CURSOR`, `GLFW_STICKY_KEYS`, `GLFW_RAW_MOUSE_MOTION`).
+
+	pub fun SetInputMode(self, mode: I32, value: I32) {
+		if self.IsValid() {
+			self.state.api.glfwSetInputMode(self.state.raw, mode, value)
+		}
+	}
+
+	/// Returns the current value of an input mode.
+
+	pub fun GetInputMode(self, mode: I32) -> I32 {
+		if !self.IsValid() { return 0 }
+		self.state.api.glfwGetInputMode(self.state.raw, mode)
+	}
+
+	/// Reads the system clipboard as a UTF-8 `String` (returns `""` if empty or unavailable).
+
+	pub fun GetClipboardString(self) -> String {
+		if !self.IsValid() { return "" }
+		match self.state.api.glfwGetClipboardString(self.state.raw) {
+			.Some(p) => unsafe ffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Writes a UTF-8 `String` to the system clipboard.
+
+	pub fun SetClipboardString(self, text: String) {
+		if !self.IsValid() { return }
+		let cstr = unsafe ffi.ToCString(text)
+		defer {
+			unsafe ffi.Free(cstr as *ffi.CVoid)
+		}
+		self.state.api.glfwSetClipboardString(self.state.raw, .Some(cstr))
+	}
+
+	// --- Raw C Callback Setters ---
+
+	/// Registers a raw keyboard callback on this window.
+
+	pub fun SetKeyCallback(self, cb: GLFWkeyfun) -> GLFWkeyfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetKeyCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw Unicode character input callback on this window.
+
+	pub fun SetCharCallback(self, cb: GLFWcharfun) -> GLFWcharfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetCharCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw mouse button callback on this window.
+
+	pub fun SetMouseButtonCallback(self, cb: GLFWmousebuttonfun) -> GLFWmousebuttonfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetMouseButtonCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw cursor position callback on this window.
+
+	pub fun SetCursorPosCallback(self, cb: GLFWcursorposfun) -> GLFWcursorposfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetCursorPosCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw cursor enter/leave callback on this window.
+
+	pub fun SetCursorEnterCallback(self, cb: GLFWcursorenterfun) -> GLFWcursorenterfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetCursorEnterCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw scroll wheel callback on this window.
+
+	pub fun SetScrollCallback(self, cb: GLFWscrollfun) -> GLFWscrollfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetScrollCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window position callback on this window.
+
+	pub fun SetWindowPosCallback(self, cb: GLFWwindowposfun) -> GLFWwindowposfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowPosCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window size callback on this window.
+
+	pub fun SetWindowSizeCallback(self, cb: GLFWwindowsizefun) -> GLFWwindowsizefun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowSizeCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window close callback on this window.
+
+	pub fun SetWindowCloseCallback(self, cb: GLFWwindowclosefun) -> GLFWwindowclosefun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowCloseCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window refresh callback on this window.
+
+	pub fun SetWindowRefreshCallback(self, cb: GLFWwindowrefreshfun) -> GLFWwindowrefreshfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowRefreshCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window focus callback on this window.
+
+	pub fun SetWindowFocusCallback(self, cb: GLFWwindowfocusfun) -> GLFWwindowfocusfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowFocusCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window iconify callback on this window.
+
+	pub fun SetWindowIconifyCallback(self, cb: GLFWwindowiconifyfun) -> GLFWwindowiconifyfun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowIconifyCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window maximize callback on this window.
+
+	pub fun SetWindowMaximizeCallback(self, cb: GLFWwindowmaximizefun) -> GLFWwindowmaximizefun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowMaximizeCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw framebuffer size callback on this window.
+
+	pub fun SetFramebufferSizeCallback(self, cb: GLFWframebuffersizefun) -> GLFWframebuffersizefun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetFramebufferSizeCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window content scale callback on this window.
+
+	pub fun SetWindowContentScaleCallback(self, cb: GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun {
+		if !self.IsValid() { return .None }
+		self.state.api.glfwSetWindowContentScaleCallback(self.state.raw, cb)
+	}
+
+	/// Installs C callback trampolines on this window and returns a managed `^EventQueue`
+	/// that collects keyboard, mouse, and window events during `PollEvents()` / `WaitEvents()`.
+
+	pub fun EnableEventQueue(self) -> ^EventQueue ! GlfwError {
+		if !self.IsValid() {
+			return .Err(GlfwError.New(ERR_OBJECT_DESTROYED, "window has been destroyed"))
+		}
+		if let .Some(existing) = self.state.eventQueue {
+			return .Ok(existing)
+		}
+		let queue = box EventQueue.New()
+		let bridge = box WindowCallbackBridge{ api: self.state.api; queue: queue }
+		let handle = ffi.GcHandle.New(bridge)
+		self.state.bridgeHandle = handle
+		self.state.eventQueue = .Some(queue)
+		self.state.api.glfwSetWindowUserPointer(self.state.raw, .Some(handle.raw as *ffi.CVoid))
+		_ = self.SetKeyCallback(.Some(ffi.CFunc.Of(TrampolineKey)))
+		_ = self.SetCharCallback(.Some(ffi.CFunc.Of(TrampolineChar)))
+		_ = self.SetMouseButtonCallback(.Some(ffi.CFunc.Of(TrampolineMouseButton)))
+		_ = self.SetCursorPosCallback(.Some(ffi.CFunc.Of(TrampolineCursorPos)))
+		_ = self.SetCursorEnterCallback(.Some(ffi.CFunc.Of(TrampolineCursorEnter)))
+		_ = self.SetScrollCallback(.Some(ffi.CFunc.Of(TrampolineScroll)))
+		_ = self.SetWindowPosCallback(.Some(ffi.CFunc.Of(TrampolineWindowPos)))
+		_ = self.SetWindowSizeCallback(.Some(ffi.CFunc.Of(TrampolineWindowSize)))
+		_ = self.SetWindowCloseCallback(.Some(ffi.CFunc.Of(TrampolineWindowClose)))
+		_ = self.SetWindowRefreshCallback(.Some(ffi.CFunc.Of(TrampolineWindowRefresh)))
+		_ = self.SetWindowFocusCallback(.Some(ffi.CFunc.Of(TrampolineWindowFocus)))
+		_ = self.SetWindowIconifyCallback(.Some(ffi.CFunc.Of(TrampolineWindowIconify)))
+		_ = self.SetWindowMaximizeCallback(.Some(ffi.CFunc.Of(TrampolineWindowMaximize)))
+		_ = self.SetFramebufferSizeCallback(.Some(ffi.CFunc.Of(TrampolineFramebufferSize)))
+		_ = self.SetWindowContentScaleCallback(.Some(ffi.CFunc.Of(TrampolineContentScale)))
+		.Ok(queue)
+	}
+
+	/// Destroys the window and releases any attached callback `GcHandle`. Safe to call multiple times.
+
+	pub fun Destroy(self) {
+		if let .Some(_) = self.state.raw {
+			self.state.api.glfwSetWindowUserPointer(self.state.raw, .None)
+			self.state.api.glfwDestroyWindow(self.state.raw)
+			self.state.raw = .None
+		}
+		if self.state.bridgeHandle.IsValid() {
+			_ = self.state.bridgeHandle.Free()
+			self.state.bridgeHandle = ffi.GcHandle.FromRaw(0)
+		}
+		self.state.eventQueue = .None
+	}
+}
+
+// --- Glfw Context ---
+
+struct GlfwState {
+	api: ^Api
+	active: Bool
+}
+
+/// Top-level initialized GLFW library handle. Release with `defer g.Terminate()`.
+pub struct Glfw {
+	state: ^GlfwState
+}
+
+def Glfw {
+	/// Loads the default GLFW shared library (honoring `LIN_GLFW_LIB`) and initializes GLFW.
+	pub fun Init() -> Glfw ! GlfwError {
+		Glfw.InitWithLibrary("")
+	}
+
+	/// Loads GLFW from an explicit library path (or default if empty) and calls `glfwInit`.
+
+	pub fun InitWithLibrary(libPath: String) -> Glfw ! GlfwError {
+		let api = try LoadGlfwApi(libPath)
+		let ok = api.glfwInit()
+		if ok == GLFW_FALSE {
+			return .Err(QueryLastGlfwError(api, ERR_INIT_FAILED, "glfwInit failed"))
+		}
+		unsafe {
+			gActiveApi = .Some(api)
+		}
+		.Ok(Glfw{ state: box GlfwState{ api: api; active: true } })
+	}
+
+	/// Returns `true` if this GLFW context is initialized and has not been terminated.
+
+	pub fun IsActive(self) -> Bool {
+		self.state.active
+	}
+
+	/// Returns the runtime GLFW library version (`major.minor.rev`).
+
+	pub fun Version(self) -> VersionInfo {
+		var maj: I32 = 0
+		var min: I32 = 0
+		var rev: I32 = 0
+		self.state.api.glfwGetVersion(.Some(unsafe &maj), .Some(unsafe &min), .Some(unsafe &rev))
+		VersionInfo{ major: maj; minor: min; rev: rev }
+	}
+
+	/// Returns the compile-time GLFW version description string.
+
+	pub fun VersionString(self) -> String {
+		match self.state.api.glfwGetVersionString() {
+			.Some(p) => unsafe ffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Returns the active GLFW platform identifier (`GLFW_PLATFORM_*`).
+
+	pub fun Platform(self) -> I32 {
+		if !self.state.active { return 0 }
+		self.state.api.glfwGetPlatform()
+	}
+
+	/// Queries and clears the last native GLFW error for the calling thread.
+
+	pub fun LastError(self) -> ?GlfwError {
+		var descPtr: ?*U8 = .None
+		let code = self.state.api.glfwGetError(.Some(unsafe &descPtr))
+		if code == GLFW_NO_ERROR { return .None }
+		let msg = match descPtr {
+			.Some(p) => unsafe ffi.StringFromC(p)
+			.None => GlfwErrorCodeName(code)
+		}
+		.Some(GlfwError.FromGlfw(ERR_GLFW_ERROR, code, msg))
+	}
+
+	/// Sets the global GLFW error callback and returns the previous callback.
+
+	pub fun SetErrorCallback(self, cb: GLFWerrorfun) -> GLFWerrorfun {
+		self.state.api.glfwSetErrorCallback(cb)
+	}
+
+	/// Clears the global GLFW error callback.
+
+	pub fun ClearErrorCallback(self) {
+		_ = self.state.api.glfwSetErrorCallback(.None)
+	}
+
+	/// Resets all window hints to their default values.
+
+	pub fun DefaultWindowHints(self) {
+		if self.state.active {
+			self.state.api.glfwDefaultWindowHints()
+		}
+	}
+
+	/// Sets an integer window creation hint (`GLFW_*`).
+
+	pub fun WindowHint(self, hint: I32, value: I32) {
+		if self.state.active {
+			self.state.api.glfwWindowHint(hint, value)
+		}
+	}
+
+	/// Sets a string window creation hint (e.g. `GLFW_COCOA_FRAME_NAME`, `GLFW_X11_CLASS_NAME`).
+
+	pub fun WindowHintString(self, hint: I32, value: String) {
+		if !self.state.active { return }
+		let cval = unsafe ffi.ToCString(value)
+		defer {
+			unsafe ffi.Free(cval as *ffi.CVoid)
+		}
+		self.state.api.glfwWindowHintString(hint, .Some(cval))
+	}
+
+	/// Applies a declarative `WindowHints` configuration to GLFW.
+
+	pub fun ApplyWindowHints(self, hints: WindowHints) {
+		if !self.state.active { return }
+		self.DefaultWindowHints()
+		self.WindowHint(GLFW_RESIZABLE, BoolToGlfw(hints.resizable))
+		self.WindowHint(GLFW_VISIBLE, BoolToGlfw(hints.visible))
+		self.WindowHint(GLFW_DECORATED, BoolToGlfw(hints.decorated))
+		self.WindowHint(GLFW_FOCUSED, BoolToGlfw(hints.focused))
+		self.WindowHint(GLFW_FLOATING, BoolToGlfw(hints.floating))
+		self.WindowHint(GLFW_MAXIMIZED, BoolToGlfw(hints.maximized))
+		self.WindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, BoolToGlfw(hints.transparentFramebuffer))
+		self.WindowHint(GLFW_SCALE_TO_MONITOR, BoolToGlfw(hints.scaleToMonitor))
+		self.WindowHint(GLFW_SAMPLES, hints.samples)
+		self.WindowHint(GLFW_CLIENT_API, hints.clientApi)
+		if hints.clientApi == GLFW_OPENGL_API {
+			self.WindowHint(GLFW_CONTEXT_VERSION_MAJOR, hints.contextVersionMajor)
+			self.WindowHint(GLFW_CONTEXT_VERSION_MINOR, hints.contextVersionMinor)
+			self.WindowHint(GLFW_OPENGL_PROFILE, hints.openglProfile)
+			self.WindowHint(GLFW_OPENGL_FORWARD_COMPAT, BoolToGlfw(hints.openglForwardCompat))
+		}
+	}
+
+	/// Creates a windowed-mode GLFW window with the currently active window hints.
+
+	pub fun CreateWindow(self, width: I32, height: I32, title: String) -> Window ! GlfwError {
+		if !self.state.active {
+			return .Err(GlfwError.New(ERR_NOT_INITIALIZED, "GLFW has been terminated"))
+		}
+		if width <= 0 || height <= 0 {
+			return .Err(GlfwError.New(ERR_INVALID_ARGUMENT, "window width and height must be positive"))
+		}
+		let ctitle = unsafe ffi.ToCString(title)
+		defer {
+			unsafe ffi.Free(ctitle as *ffi.CVoid)
+		}
+		let raw = self.state.api.glfwCreateWindow(width, height, .Some(ctitle), .None, .None)
+		match raw {
+			.Some(_) => .Ok(Window{
+				state: box WindowState{
+				api: self.state.api
+				raw: raw
+				bridgeHandle: ffi.GcHandle.FromRaw(0)
+				eventQueue: .None
+			}
+			})
+			.None => .Err(QueryLastGlfwError(self.state.api, ERR_WINDOW_CREATION_FAILED, "glfwCreateWindow returned null"))
+		}
+	}
+
+	/// Applies `hints` and creates a new GLFW window.
+
+	pub fun CreateWindowWithHints(self, width: I32, height: I32, title: String, hints: WindowHints) -> Window ! GlfwError {
+		self.ApplyWindowHints(hints)
+		self.CreateWindow(width, height, title)
+	}
+
+	/// Processes all pending events without blocking.
+
+	pub fun PollEvents(self) {
+		if self.state.active {
+			self.state.api.glfwPollEvents()
+		}
+	}
+
+	/// Blocks until at least one event has been received and processes pending events.
+
+	pub fun WaitEvents(self) {
+		if self.state.active {
+			self.state.api.glfwWaitEvents()
+		}
+	}
+
+	/// Blocks until an event is received or `timeoutSeconds` elapses.
+
+	pub fun WaitEventsTimeout(self, timeoutSeconds: F64) {
+		if self.state.active {
+			self.state.api.glfwWaitEventsTimeout(timeoutSeconds)
+		}
+	}
+
+	/// Posts an empty event from any thread to wake `WaitEvents`.
+
+	pub fun PostEmptyEvent(self) {
+		if self.state.active {
+			self.state.api.glfwPostEmptyEvent()
+		}
+	}
+
+	/// Sets the swap interval (vsync) for the current OpenGL / OpenGL ES context.
+
+	pub fun SwapInterval(self, interval: I32) {
+		if self.state.active {
+			self.state.api.glfwSwapInterval(interval)
+		}
+	}
+
+	/// Reads the system clipboard as a UTF-8 `String` without requiring a window handle.
+
+	pub fun GetClipboardString(self) -> String {
+		if !self.state.active { return "" }
+		match self.state.api.glfwGetClipboardString(.None) {
+			.Some(p) => unsafe ffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Writes a UTF-8 `String` to the system clipboard without requiring a window handle.
+
+	pub fun SetClipboardString(self, text: String) {
+		if !self.state.active { return }
+		let cstr = unsafe ffi.ToCString(text)
+		defer {
+			unsafe ffi.Free(cstr as *ffi.CVoid)
+		}
+		self.state.api.glfwSetClipboardString(.None, .Some(cstr))
+	}
+
+	/// Returns the elapsed GLFW time in seconds since initialization (or last `SetTime`).
+
+	pub fun GetTime(self) -> F64 {
+		if !self.state.active { return 0.0 }
+		self.state.api.glfwGetTime()
+	}
+
+	/// Sets the GLFW timer to `seconds`.
+
+	pub fun SetTime(self, seconds: F64) {
+		if self.state.active {
+			self.state.api.glfwSetTime(seconds)
+		}
+	}
+
+	/// Returns the raw high-resolution timer counter value.
+
+	pub fun GetTimerValue(self) -> U64 {
+		if !self.state.active { return 0 }
+		self.state.api.glfwGetTimerValue()
+	}
+
+	/// Returns the frequency (ticks per second) of the raw high-resolution timer.
+
+	pub fun GetTimerFrequency(self) -> U64 {
+		if !self.state.active { return 0 }
+		self.state.api.glfwGetTimerFrequency()
+	}
+
+	/// Returns the primary connected monitor, or `.None` if none is available.
+
+	pub fun GetPrimaryMonitor(self) -> ?Monitor {
+		if !self.state.active { return .None }
+		match self.state.api.glfwGetPrimaryMonitor() {
+			.Some(m) => .Some(Monitor{ api: self.state.api; raw: .Some(m) })
+			.None => .None
+		}
+	}
+
+	/// Returns all currently connected monitors.
+
+	pub fun GetMonitors(self) -> List[Monitor] {
+		let out: List[Monitor] = []
+		if !self.state.active { return out }
+		var count: I32 = 0
+		if let .Some(ptr) = self.state.api.glfwGetMonitors(.Some(unsafe &count)) {
+			var i: I64 = 0
+			for i < count as I64 {
+				if let .Some(m) = unsafe ptr[i] {
+					out.Push(Monitor{ api: self.state.api; raw: .Some(m) })
+				}
+				i += 1
+			}
+		}
+		out
+	}
+
+	/// Terminates GLFW and releases resources. Safe to call multiple times.
+
+	pub fun Terminate(self) {
+		if self.state.active {
+			self.state.api.glfwTerminate()
+			self.state.active = false
+			unsafe {
+				gActiveApi = .None
+			}
+		}
+	}
+}
