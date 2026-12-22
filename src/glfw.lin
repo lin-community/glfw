@@ -1,6 +1,8 @@
 //! Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src/raw.lin`.
 
-import std.ffi
+import core.ffi
+import std.alloc
+import std.ffi as sffi
 
 // --- Binding Error Codes ---
 
@@ -399,7 +401,7 @@ def EventQueue {
 	}
 }
 
-// Window callback bridge state stored via `ffi.GcHandle` in `glfwSetWindowUserPointer`.
+// Window callback bridge state stored via `sffi.GcHandle` in `glfwSetWindowUserPointer`.
 struct WindowCallbackBridge {
 	api: ^Api
 	queue: ^EventQueue
@@ -409,7 +411,7 @@ fun BridgeFromWindow(api: ^Api, window: ?*GLFWwindow) -> ?^EventQueue {
 	match api.glfwGetWindowUserPointer(window) {
 		.None => .None
 		.Some(rawPtr) => {
-			let handle = ffi.GcHandle.FromRaw(rawPtr as U64)
+			let handle = sffi.GcHandle.FromRaw(rawPtr as U64)
 			match handle.Get[WindowCallbackBridge]() {
 				.Some(bridge) => .Some(bridge.queue)
 				.None => .None
@@ -502,7 +504,7 @@ fun QueryLastGlfwError(api: ^Api, fallbackCode: I32, fallbackMsg: String) -> Glf
 	var descPtr: ?*U8 = .None
 	let glfwCode = api.glfwGetError(.Some(unsafe &descPtr))
 	let msg = match descPtr {
-		.Some(p) => unsafe ffi.StringFromC(p)
+		.Some(p) => unsafe sffi.StringFromC(p)
 		.None => fallbackMsg
 	}
 	GlfwError.FromGlfw(fallbackCode, glfwCode, msg)
@@ -536,7 +538,7 @@ def Monitor {
 	pub fun Name(self) -> String {
 		if !self.IsValid() { return "" }
 		match self.api.glfwGetMonitorName(self.raw) {
-			.Some(p) => unsafe ffi.StringFromC(p)
+			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
 	}
@@ -624,7 +626,7 @@ def Monitor {
 struct WindowState {
 	api: ^Api
 	raw: ?*GLFWwindow
-	bridgeHandle: ffi.GcHandle
+	bridgeHandle: sffi.GcHandle
 	eventQueue: ?^EventQueue
 }
 
@@ -667,9 +669,12 @@ def Window {
 
 	pub fun SetTitle(self, title: String) {
 		if !self.IsValid() { return }
-		let ctitle = unsafe ffi.ToCString(title)
+		let ctitle = match sffi.ToCString(title) {
+			.Some(p) => p
+			.None => return
+		}
 		defer {
-			unsafe ffi.Free(ctitle as *ffi.CVoid)
+			unsafe alloc.Free(ctitle)
 		}
 		self.state.api.glfwSetWindowTitle(self.state.raw, .Some(ctitle))
 	}
@@ -866,7 +871,7 @@ def Window {
 	pub fun GetClipboardString(self) -> String {
 		if !self.IsValid() { return "" }
 		match self.state.api.glfwGetClipboardString(self.state.raw) {
-			.Some(p) => unsafe ffi.StringFromC(p)
+			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
 	}
@@ -875,9 +880,12 @@ def Window {
 
 	pub fun SetClipboardString(self, text: String) {
 		if !self.IsValid() { return }
-		let cstr = unsafe ffi.ToCString(text)
+		let cstr = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => return
+		}
 		defer {
-			unsafe ffi.Free(cstr as *ffi.CVoid)
+			unsafe alloc.Free(cstr)
 		}
 		self.state.api.glfwSetClipboardString(self.state.raw, .Some(cstr))
 	}
@@ -1001,10 +1009,10 @@ def Window {
 		}
 		let queue = box EventQueue.New()
 		let bridge = box WindowCallbackBridge{ api: self.state.api; queue: queue }
-		let handle = ffi.GcHandle.New(bridge)
+		let handle = sffi.GcHandle.New(bridge)
 		self.state.bridgeHandle = handle
 		self.state.eventQueue = .Some(queue)
-		self.state.api.glfwSetWindowUserPointer(self.state.raw, .Some(handle.raw as *ffi.CVoid))
+		self.state.api.glfwSetWindowUserPointer(self.state.raw, .Some(handle.ToRaw() as *ffi.CVoid))
 		_ = self.SetKeyCallback(.Some(ffi.CFunc.Of(TrampolineKey)))
 		_ = self.SetCharCallback(.Some(ffi.CFunc.Of(TrampolineChar)))
 		_ = self.SetMouseButtonCallback(.Some(ffi.CFunc.Of(TrampolineMouseButton)))
@@ -1033,7 +1041,7 @@ def Window {
 		}
 		if self.state.bridgeHandle.IsValid() {
 			_ = self.state.bridgeHandle.Free()
-			self.state.bridgeHandle = ffi.GcHandle.FromRaw(0)
+			self.state.bridgeHandle = sffi.GcHandle.FromRaw(0)
 		}
 		self.state.eventQueue = .None
 	}
@@ -1091,7 +1099,7 @@ def Glfw {
 
 	pub fun VersionString(self) -> String {
 		match self.state.api.glfwGetVersionString() {
-			.Some(p) => unsafe ffi.StringFromC(p)
+			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
 	}
@@ -1110,7 +1118,7 @@ def Glfw {
 		let code = self.state.api.glfwGetError(.Some(unsafe &descPtr))
 		if code == GLFW_NO_ERROR { return .None }
 		let msg = match descPtr {
-			.Some(p) => unsafe ffi.StringFromC(p)
+			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => GlfwErrorCodeName(code)
 		}
 		.Some(GlfwError.FromGlfw(ERR_GLFW_ERROR, code, msg))
@@ -1148,9 +1156,12 @@ def Glfw {
 
 	pub fun WindowHintString(self, hint: I32, value: String) {
 		if !self.state.active { return }
-		let cval = unsafe ffi.ToCString(value)
+		let cval = match sffi.ToCString(value) {
+			.Some(p) => p
+			.None => return
+		}
 		defer {
-			unsafe ffi.Free(cval as *ffi.CVoid)
+			unsafe alloc.Free(cval)
 		}
 		self.state.api.glfwWindowHintString(hint, .Some(cval))
 	}
@@ -1187,19 +1198,22 @@ def Glfw {
 		if width <= 0 || height <= 0 {
 			return .Err(GlfwError.New(ERR_INVALID_ARGUMENT, "window width and height must be positive"))
 		}
-		let ctitle = unsafe ffi.ToCString(title)
+		let ctitle = match sffi.ToCString(title) {
+			.Some(p) => p
+			.None => return .Err(GlfwError.New(ERR_INVALID_ARGUMENT, "window title contains NUL byte"))
+		}
 		defer {
-			unsafe ffi.Free(ctitle as *ffi.CVoid)
+			unsafe alloc.Free(ctitle)
 		}
 		let raw = self.state.api.glfwCreateWindow(width, height, .Some(ctitle), .None, .None)
 		match raw {
 			.Some(_) => .Ok(Window{
 				state: box WindowState{
-				api: self.state.api
-				raw: raw
-				bridgeHandle: ffi.GcHandle.FromRaw(0)
-				eventQueue: .None
-			}
+					api: self.state.api
+					raw: raw
+					bridgeHandle: sffi.GcHandle.FromRaw(0)
+					eventQueue: .None
+				}
 			})
 			.None => .Err(QueryLastGlfwError(self.state.api, ERR_WINDOW_CREATION_FAILED, "glfwCreateWindow returned null"))
 		}
@@ -1257,7 +1271,7 @@ def Glfw {
 	pub fun GetClipboardString(self) -> String {
 		if !self.state.active { return "" }
 		match self.state.api.glfwGetClipboardString(.None) {
-			.Some(p) => unsafe ffi.StringFromC(p)
+			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
 	}
@@ -1266,9 +1280,12 @@ def Glfw {
 
 	pub fun SetClipboardString(self, text: String) {
 		if !self.state.active { return }
-		let cstr = unsafe ffi.ToCString(text)
+		let cstr = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => return
+		}
 		defer {
-			unsafe ffi.Free(cstr as *ffi.CVoid)
+			unsafe alloc.Free(cstr)
 		}
 		self.state.api.glfwSetClipboardString(.None, .Some(cstr))
 	}

@@ -1,6 +1,6 @@
 @file:When(BuildTarget.IS_TEST)
 
-import std.ffi
+import core.ffi
 import std.testing
 
 @Test
