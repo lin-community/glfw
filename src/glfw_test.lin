@@ -205,10 +205,10 @@ fun TestEventQueueAndCallbackTrampolines(t: ^testing.Test) {
 
 @Test
 fun TestLibraryCandidateResolution(t: ^testing.Test) {
-	let win = ResolveLibraryCandidates("C:\\custom\\glfw3.dll", "C:\\env\\glfw3.dll", "windows")
+	let win = ResolveLibraryCandidates(#"C:\custom\glfw3.dll"#, #"C:\env\glfw3.dll"#, "windows")
 	t.Assert(win.Len() >= 4)
-	t.Equal(win[0], "C:\\custom\\glfw3.dll")
-	t.Equal(win[1], "C:\\env\\glfw3.dll")
+	t.Equal(win[0], #"C:\custom\glfw3.dll"#)
+	t.Equal(win[1], #"C:\env\glfw3.dll"#)
 	t.Equal(win[2], "glfw3.dll")
 
 	let mac = ResolveLibraryCandidates("", "", "macos")
