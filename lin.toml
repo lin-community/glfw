@@ -1,6 +1,6 @@
 [package]
 name = "glfw"
-version = "0.2.0"
+version = "0.2.1"
 lin = ">=0.22.0-rc.1"
 entry = "src"
 description = "GLFW 3.4 dynamic FFI bindings and idiomatic Lin wrappers for cross-platform windowing, input, clipboard, monitors, and high-resolution timing."
@@ -8,4 +8,4 @@ description_zh = "基于 dynload 动态加载的 Lin 语言 GLFW 3.4 C API 绑�
 license = "Apache-2.0"
 
 [dependencies]
-"lin-community/dynload" = ">=0.1.5"
+"lin-community/dynload" = ">=0.1.7"

@@ -233,3 +233,161 @@ fun TestMissingLibraryGracefulFailure(t: ^testing.Test) {
 		}
 	}
 }
+
+@Test
+fun TestAllGlfwErrorCodesAndKeyNames(t: ^testing.Test) {
+	t.Equal(GlfwErrorCodeName(GLFW_NO_CURRENT_CONTEXT), "GLFW_NO_CURRENT_CONTEXT")
+	t.Equal(GlfwErrorCodeName(GLFW_INVALID_ENUM), "GLFW_INVALID_ENUM")
+	t.Equal(GlfwErrorCodeName(GLFW_INVALID_VALUE), "GLFW_INVALID_VALUE")
+	t.Equal(GlfwErrorCodeName(GLFW_OUT_OF_MEMORY), "GLFW_OUT_OF_MEMORY")
+	t.Equal(GlfwErrorCodeName(GLFW_API_UNAVAILABLE), "GLFW_API_UNAVAILABLE")
+	t.Equal(GlfwErrorCodeName(GLFW_VERSION_UNAVAILABLE), "GLFW_VERSION_UNAVAILABLE")
+	t.Equal(GlfwErrorCodeName(GLFW_FORMAT_UNAVAILABLE), "GLFW_FORMAT_UNAVAILABLE")
+	t.Equal(GlfwErrorCodeName(GLFW_NO_WINDOW_CONTEXT), "GLFW_NO_WINDOW_CONTEXT")
+	t.Equal(GlfwErrorCodeName(GLFW_CURSOR_UNAVAILABLE), "GLFW_CURSOR_UNAVAILABLE")
+	t.Equal(GlfwErrorCodeName(GLFW_FEATURE_UNAVAILABLE), "GLFW_FEATURE_UNAVAILABLE")
+	t.Equal(GlfwErrorCodeName(GLFW_FEATURE_UNIMPLEMENTED), "GLFW_FEATURE_UNIMPLEMENTED")
+
+	t.Equal(PlatformName(GLFW_ANY_PLATFORM), "Any")
+	t.Equal(ActionName(42), "Unknown")
+
+	t.Equal(KeyName(GLFW_KEY_ENTER), "Enter")
+	t.Equal(KeyName(GLFW_KEY_TAB), "Tab")
+	t.Equal(KeyName(GLFW_KEY_BACKSPACE), "Backspace")
+	t.Equal(KeyName(GLFW_KEY_RIGHT), "Right")
+	t.Equal(KeyName(GLFW_KEY_LEFT), "Left")
+	t.Equal(KeyName(GLFW_KEY_DOWN), "Down")
+	t.Equal(KeyName(GLFW_KEY_UP), "Up")
+	t.Equal(KeyName(GLFW_KEY_W), "W")
+	t.Equal(KeyName(GLFW_KEY_A), "A")
+	t.Equal(KeyName(GLFW_KEY_S), "S")
+	t.Equal(KeyName(GLFW_KEY_D), "D")
+}
+
+@Test
+fun TestGeometryValueTypesAndHintsDetails(t: ^testing.Test) {
+	let sz = Size2i{ width: 1920; height: 1080 }
+	t.Equal(sz.width, 1920)
+	t.Equal(sz.height, 1080)
+
+	let pos = Pos2i{ x: -10; y: 40 }
+	t.Equal(pos.x, -10)
+	t.Equal(pos.y, 40)
+
+	let cpos = Pos2f{ x: 12.5; y: 99.75 }
+	t.Equal(cpos.x, 12.5)
+	t.Equal(cpos.y, 99.75)
+
+	let scale = Scale2f{ x: 2.0; y: 2.0 }
+	t.Equal(scale.x, 2.0 as F32)
+	t.Equal(scale.y, 2.0 as F32)
+
+	let wa = MonitorWorkarea{
+		x: 0
+		y: 25
+		width: 1440
+		height: 875
+	}
+	t.Equal(wa.width, 1440)
+	t.Equal(wa.height, 875)
+
+	let defHints = WindowHints.Default()
+	t.Assert(defHints.decorated)
+	t.Assert(defHints.focused)
+	t.Assert(!defHints.floating)
+	t.Assert(!defHints.maximized)
+	t.Assert(!defHints.transparentFramebuffer)
+	t.Assert(!defHints.scaleToMonitor)
+	t.Equal(defHints.samples, 0)
+	t.Equal(defHints.openglProfile, GLFW_OPENGL_ANY_PROFILE)
+	t.Assert(!defHints.openglForwardCompat)
+
+	t.Equal(BoolToGlfw(true), GLFW_TRUE)
+	t.Equal(BoolToGlfw(false), GLFW_FALSE)
+}
+
+@Test
+fun TestAllWindowEventVariantsAndQueueClear(t: ^testing.Test) {
+	let q = EventQueue.New()
+	q.Push(.WindowRefresh)
+	q.Push(.WindowIconify(true))
+	q.Push(.WindowMaximize(false))
+	t.Equal(q.Len(), 3)
+
+	let evs = q.Drain()
+	t.Equal(evs.Len(), 3)
+	match evs[0] {
+		.WindowRefresh => {}
+		_ => t.Fail("expected WindowRefresh")
+	}
+	match evs[1] {
+		.WindowIconify(v) => t.Assert(v)
+		_ => t.Fail("expected WindowIconify(true)")
+	}
+	match evs[2] {
+		.WindowMaximize(v) => t.Assert(!v)
+		_ => t.Fail("expected WindowMaximize(false)")
+	}
+
+	// Clear discards queued events cleanly and allows subsequent reuse.
+	q.Push(.WindowClose)
+	q.Push(.Char(97))
+	t.Equal(q.Len(), 2)
+	q.Clear()
+	t.Assert(q.IsEmpty())
+	t.Equal(q.Len(), 0)
+	t.Equal(q.Drain().Len(), 0)
+}
+
+@Test
+fun TestAllCallbackTrampolinesHaveNonNullAddresses(t: ^testing.Test) {
+	t.Assert(ffi.CFunc.Of(TrampolineChar).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineCursorEnter).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineWindowPos).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineWindowRefresh).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineWindowFocus).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineWindowIconify).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineWindowMaximize).Addr() != 0)
+	t.Assert(ffi.CFunc.Of(TrampolineContentScale).Addr() != 0)
+}
+
+@Test
+fun TestErrorPredicatesAndInteriorNulPath(t: ^testing.Test) {
+	let notInit = GlfwError.New(ERR_NOT_INITIALIZED, "glfw not initialized")
+	t.Assert(notInit.IsDestroyed())
+	t.Assert(!notInit.IsLibraryMissing())
+
+	let symErr = GlfwError.FromLoadError(LoadError.New(ERR_SYMBOL_NOT_FOUND, "missing glfwInit"))
+	t.Equal(symErr.code, ERR_SYMBOL_NOT_FOUND)
+	t.Assert(!symErr.IsLibraryMissing())
+	t.Assert(symErr.ToString().Contains("ERR_SYMBOL_NOT_FOUND"))
+
+	match Glfw.InitWithLibrary("bad\0glfw3.dylib") {
+		.Ok(g) => {
+			g.Terminate()
+			t.Fail("expected interior NUL path to fail")
+		}
+		.Err(e) => t.Assert(e.IsLibraryMissing())
+	}
+}
+
+@Test
+fun TestTimerConversionEdgeCases(t: ^testing.Test) {
+	t.Equal(TimerTicksToSeconds(123456, 0), 0.0)
+	t.Equal(TimerTicksToSeconds(0, 1000000), 0.0)
+	t.Equal(TimerTicksToSeconds(500000000, 1000000000), 0.5)
+}
+
+@Test
+fun TestOptionalLiveGlfwAvailability(t: ^testing.Test) {
+	if !IsAvailable() {
+		t.Skip("libglfw not installed on host")
+		return
+	}
+	match LoadApi("") {
+		.Ok(api) => {
+			t.Assert(api.LibraryPath().Len() > 0)
+		}
+		.Err(e) => t.Fail("LoadApi failed despite IsAvailable()==true: " + e.ToString())
+	}
+}

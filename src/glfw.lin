@@ -421,9 +421,11 @@ fun BridgeFromWindow(api: ^Api, window: ?*GLFWwindow) -> ?^EventQueue {
 }
 
 // Active global bridge registry for C trampolines (GLFW callbacks only pass `GLFWwindow*`, not `Api`).
+// SAFETY: gActiveApi is written during single-threaded GLFW Init/Terminate and read by C callbacks on the main thread.
 unsafe var gActiveApi: ?^Api = .None
 
 fun PushEventForWindow(window: ?*GLFWwindow, ev: WindowEvent) {
+	// SAFETY: gActiveApi holds the active GLFW Api handle on the main thread while GLFW is initialized.
 	if let .Some(api) = unsafe gActiveApi {
 		if let .Some(q) = BridgeFromWindow(api, window) {
 			q.Push(ev)
@@ -502,6 +504,7 @@ fun LoadGlfwApi(libPath: String) -> ^Api ! GlfwError {
 
 fun QueryLastGlfwError(api: ^Api, fallbackCode: I32, fallbackMsg: String) -> GlfwError {
 	var descPtr: ?*U8 = .None
+	// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 	let glfwCode = api.glfwGetError(.Some(unsafe &descPtr))
 	let msg = match descPtr {
 		.Some(p) => unsafe sffi.StringFromC(p)
@@ -540,6 +543,7 @@ def Monitor {
 			return ""
 		}
 		match self.api.glfwGetMonitorName(self.raw) {
+			// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
@@ -551,6 +555,7 @@ def Monitor {
 		var x: I32 = 0
 		var y: I32 = 0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.api.glfwGetMonitorPos(self.raw, .Some(unsafe &x), .Some(unsafe &y))
 		}
 		Pos2i{ x: x; y: y }
@@ -564,13 +569,15 @@ def Monitor {
 		var w: I32 = 0
 		var h: I32 = 0
 		if self.IsValid() {
-			self.api.glfwGetMonitorWorkarea(
-				self.raw,
-				.Some(unsafe &x),
-				.Some(unsafe &y),
-				.Some(unsafe &w),
-				.Some(unsafe &h),
-			)
+			// SAFETY: x, y, w, h are valid local stack slots alive for glfwGetMonitorWorkarea.
+			let xPtr = unsafe &x
+			// SAFETY: y is a valid local stack slot alive for glfwGetMonitorWorkarea.
+			let yPtr = unsafe &y
+			// SAFETY: w is a valid local stack slot alive for glfwGetMonitorWorkarea.
+			let wPtr = unsafe &w
+			// SAFETY: h is a valid local stack slot alive for glfwGetMonitorWorkarea.
+			let hPtr = unsafe &h
+			self.api.glfwGetMonitorWorkarea(self.raw, .Some(xPtr), .Some(yPtr), .Some(wPtr), .Some(hPtr))
 		}
 		MonitorWorkarea{
 			x: x
@@ -586,6 +593,7 @@ def Monitor {
 		var w: I32 = 0
 		var h: I32 = 0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.api.glfwGetMonitorPhysicalSize(self.raw, .Some(unsafe &w), .Some(unsafe &h))
 		}
 		Size2i{ width: w; height: h }
@@ -597,6 +605,7 @@ def Monitor {
 		var sx: F32 = 1.0
 		var sy: F32 = 1.0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.api.glfwGetMonitorContentScale(self.raw, .Some(unsafe &sx), .Some(unsafe &sy))
 		}
 		Scale2f{ x: sx; y: sy }
@@ -609,6 +618,7 @@ def Monitor {
 			return .None
 		}
 		match self.api.glfwGetVideoMode(self.raw) {
+			// SAFETY: pointer is non-null and indexed strictly within the validated native array bounds.
 			.Some(ptr) => .Some(VideoMode.FromRaw(unsafe ptr[0]))
 			.None => .None
 		}
@@ -622,9 +632,11 @@ def Monitor {
 			return out
 		}
 		var count: I32 = 0
+		// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 		if let .Some(ptr) = self.api.glfwGetVideoModes(self.raw, .Some(unsafe &count)) {
 			var i: I64 = 0
 			for i < count as I64 {
+				// SAFETY: pointer is non-null and indexed strictly within the validated native array bounds.
 				out.Push(VideoMode.FromRaw(unsafe ptr[i]))
 				i += 1
 			}
@@ -690,6 +702,7 @@ def Window {
 			.None => return
 		}
 		defer {
+			// SAFETY: pointer was allocated via alloc.Alloc/sffi.ToCString and is freed once after C consumers finish.
 			unsafe alloc.Free(ctitle)
 		}
 		self.state.api.glfwSetWindowTitle(self.state.raw, .Some(ctitle))
@@ -701,6 +714,7 @@ def Window {
 		var w: I32 = 0
 		var h: I32 = 0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.state.api.glfwGetWindowSize(self.state.raw, .Some(unsafe &w), .Some(unsafe &h))
 		}
 		Size2i{ width: w; height: h }
@@ -720,6 +734,7 @@ def Window {
 		var w: I32 = 0
 		var h: I32 = 0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.state.api.glfwGetFramebufferSize(self.state.raw, .Some(unsafe &w), .Some(unsafe &h))
 		}
 		Size2i{ width: w; height: h }
@@ -731,6 +746,7 @@ def Window {
 		var x: I32 = 0
 		var y: I32 = 0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.state.api.glfwGetWindowPos(self.state.raw, .Some(unsafe &x), .Some(unsafe &y))
 		}
 		Pos2i{ x: x; y: y }
@@ -750,6 +766,7 @@ def Window {
 		var sx: F32 = 1.0
 		var sy: F32 = 1.0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.state.api.glfwGetWindowContentScale(self.state.raw, .Some(unsafe &sx), .Some(unsafe &sy))
 		}
 		Scale2f{ x: sx; y: sy }
@@ -860,6 +877,7 @@ def Window {
 		var x: F64 = 0.0
 		var y: F64 = 0.0
 		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 			self.state.api.glfwGetCursorPos(self.state.raw, .Some(unsafe &x), .Some(unsafe &y))
 		}
 		Pos2f{ x: x; y: y }
@@ -897,6 +915,7 @@ def Window {
 			return ""
 		}
 		match self.state.api.glfwGetClipboardString(self.state.raw) {
+			// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
@@ -913,6 +932,7 @@ def Window {
 			.None => return
 		}
 		defer {
+			// SAFETY: pointer was allocated via alloc.Alloc/sffi.ToCString and is freed once after C consumers finish.
 			unsafe alloc.Free(cstr)
 		}
 		self.state.api.glfwSetClipboardString(self.state.raw, .Some(cstr))
@@ -1131,6 +1151,7 @@ def Glfw {
 		if ok == GLFW_FALSE {
 			return .Err(QueryLastGlfwError(api, ERR_INIT_FAILED, "glfwInit failed"))
 		}
+		// SAFETY: updating gActiveApi on the GLFW main thread during Init/Terminate lifecycle transition.
 		unsafe {
 			gActiveApi = .Some(api)
 		}
@@ -1149,6 +1170,7 @@ def Glfw {
 		var maj: I32 = 0
 		var min: I32 = 0
 		var rev: I32 = 0
+		// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 		self.state.api.glfwGetVersion(.Some(unsafe &maj), .Some(unsafe &min), .Some(unsafe &rev))
 		VersionInfo{ major: maj; minor: min; rev: rev }
 	}
@@ -1157,6 +1179,7 @@ def Glfw {
 
 	pub fun VersionString(self) -> String {
 		match self.state.api.glfwGetVersionString() {
+			// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
@@ -1175,11 +1198,13 @@ def Glfw {
 
 	pub fun LastError(self) -> ?GlfwError {
 		var descPtr: ?*U8 = .None
+		// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 		let code = self.state.api.glfwGetError(.Some(unsafe &descPtr))
 		if code == GLFW_NO_ERROR {
 			return .None
 		}
 		let msg = match descPtr {
+			// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => GlfwErrorCodeName(code)
 		}
@@ -1225,6 +1250,7 @@ def Glfw {
 			.None => return
 		}
 		defer {
+			// SAFETY: pointer was allocated via alloc.Alloc/sffi.ToCString and is freed once after C consumers finish.
 			unsafe alloc.Free(cval)
 		}
 		self.state.api.glfwWindowHintString(hint, .Some(cval))
@@ -1269,6 +1295,7 @@ def Glfw {
 			.None => return .Err(GlfwError.New(ERR_INVALID_ARGUMENT, "window title contains NUL byte"))
 		}
 		defer {
+			// SAFETY: pointer was allocated via alloc.Alloc/sffi.ToCString and is freed once after C consumers finish.
 			unsafe alloc.Free(ctitle)
 		}
 		let raw = self.state.api.glfwCreateWindow(width, height, .Some(ctitle), .None, .None)
@@ -1345,6 +1372,7 @@ def Glfw {
 			return ""
 		}
 		match self.state.api.glfwGetClipboardString(.None) {
+			// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
@@ -1361,6 +1389,7 @@ def Glfw {
 			.None => return
 		}
 		defer {
+			// SAFETY: pointer was allocated via alloc.Alloc/sffi.ToCString and is freed once after C consumers finish.
 			unsafe alloc.Free(cstr)
 		}
 		self.state.api.glfwSetClipboardString(.None, .Some(cstr))
@@ -1421,9 +1450,11 @@ def Glfw {
 			return out
 		}
 		var count: I32 = 0
+		// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
 		if let .Some(ptr) = self.state.api.glfwGetMonitors(.Some(unsafe &count)) {
 			var i: I64 = 0
 			for i < count as I64 {
+				// SAFETY: pointer is non-null and indexed strictly within the validated native array bounds.
 				if let .Some(m) = unsafe ptr[i] {
 					out.Push(Monitor{ api: self.state.api; raw: .Some(m) })
 				}
@@ -1439,6 +1470,7 @@ def Glfw {
 		if self.state.active {
 			self.state.api.glfwTerminate()
 			self.state.active = false
+			// SAFETY: updating gActiveApi on the GLFW main thread during Init/Terminate lifecycle transition.
 			unsafe {
 				gActiveApi = .None
 			}

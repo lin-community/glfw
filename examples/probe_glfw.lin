@@ -1,0 +1,14 @@
+//! Demonstrates offline GLFW 3.4 WindowHints, EventQueue, and library candidate resolution.
+
+import src as glfw
+
+pub fun Main() {
+	let hints = glfw.WindowHints.OpenGLCore(4, 6)
+	Println("OpenGL Core hints: ${hints.contextVersionMajor}.${hints.contextVersionMinor}, forwardCompat=${hints.openglForwardCompat}")
+	let q = glfw.EventQueue.New()
+	q.Push(.WindowSize(1280, 720))
+	q.Push(.WindowClose)
+	let events = q.Drain()
+	Println("Drained ${events.Len()} events")
+	Println("libglfw available: ${glfw.IsAvailable()}")
+}

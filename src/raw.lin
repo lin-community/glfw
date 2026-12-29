@@ -962,71 +962,85 @@ def Api {
 
 	pub fun glfwInit(self) -> I32 {
 		let f = self.glfwInit
+		// SAFETY: glfwInit was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwTerminate(self) {
 		let f = self.glfwTerminate
+		// SAFETY: glfwTerminate was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwInitHint(self, hint: I32, value: I32) {
 		let f = self.glfwInitHint
+		// SAFETY: glfwInitHint was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(hint, value)
 	}
 
 	pub fun glfwInitAllocator(self, allocator: ?*GLFWallocator) {
 		let f = self.glfwInitAllocator
+		// SAFETY: glfwInitAllocator was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(allocator)
 	}
 
 	pub fun glfwInitVulkanLoader(self, loader: ?*ffi.CVoid) {
 		let f = self.glfwInitVulkanLoader
+		// SAFETY: glfwInitVulkanLoader was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(loader)
 	}
 
 	pub fun glfwGetVersion(self, major: ?*I32, minor: ?*I32, rev: ?*I32) {
 		let f = self.glfwGetVersion
+		// SAFETY: glfwGetVersion was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(major, minor, rev)
 	}
 
 	pub fun glfwGetVersionString(self) -> ?*U8 {
 		let f = self.glfwGetVersionString
+		// SAFETY: glfwGetVersionString was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwGetError(self, description: ?*?*U8) -> I32 {
 		let f = self.glfwGetError
+		// SAFETY: glfwGetError was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(description)
 	}
 
 	pub fun glfwSetErrorCallback(self, callback: GLFWerrorfun) -> GLFWerrorfun {
 		let f = self.glfwSetErrorCallback
+		// SAFETY: glfwSetErrorCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(callback)
 	}
 
 	pub fun glfwGetPlatform(self) -> I32 {
 		let f = self.glfwGetPlatform
+		// SAFETY: glfwGetPlatform was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwPlatformSupported(self, platform: I32) -> I32 {
 		let f = self.glfwPlatformSupported
+		// SAFETY: glfwPlatformSupported was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(platform)
 	}
 
 	pub fun glfwGetMonitors(self, count: ?*I32) -> ?*?*GLFWmonitor {
 		let f = self.glfwGetMonitors
+		// SAFETY: glfwGetMonitors was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(count)
 	}
 
 	pub fun glfwGetPrimaryMonitor(self) -> ?*GLFWmonitor {
 		let f = self.glfwGetPrimaryMonitor
+		// SAFETY: glfwGetPrimaryMonitor was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwGetMonitorPos(self, monitor: ?*GLFWmonitor, xpos: ?*I32, ypos: ?*I32) {
 		let f = self.glfwGetMonitorPos
+		// SAFETY: glfwGetMonitorPos was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, xpos, ypos)
 	}
 
@@ -1039,76 +1053,91 @@ def Api {
 		height: ?*I32,
 	) {
 		let f = self.glfwGetMonitorWorkarea
+		// SAFETY: glfwGetMonitorWorkarea was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, xpos, ypos, width, height)
 	}
 
 	pub fun glfwGetMonitorPhysicalSize(self, monitor: ?*GLFWmonitor, widthMM: ?*I32, heightMM: ?*I32) {
 		let f = self.glfwGetMonitorPhysicalSize
+		// SAFETY: glfwGetMonitorPhysicalSize was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, widthMM, heightMM)
 	}
 
 	pub fun glfwGetMonitorContentScale(self, monitor: ?*GLFWmonitor, xscale: ?*F32, yscale: ?*F32) {
 		let f = self.glfwGetMonitorContentScale
+		// SAFETY: glfwGetMonitorContentScale was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, xscale, yscale)
 	}
 
 	pub fun glfwGetMonitorName(self, monitor: ?*GLFWmonitor) -> ?*U8 {
 		let f = self.glfwGetMonitorName
+		// SAFETY: glfwGetMonitorName was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor)
 	}
 
 	pub fun glfwSetMonitorUserPointer(self, monitor: ?*GLFWmonitor, pointer: ?*ffi.CVoid) {
 		let f = self.glfwSetMonitorUserPointer
+		// SAFETY: glfwSetMonitorUserPointer was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, pointer)
 	}
 
 	pub fun glfwGetMonitorUserPointer(self, monitor: ?*GLFWmonitor) -> ?*ffi.CVoid {
 		let f = self.glfwGetMonitorUserPointer
+		// SAFETY: glfwGetMonitorUserPointer was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor)
 	}
 
 	pub fun glfwSetMonitorCallback(self, callback: GLFWmonitorfun) -> GLFWmonitorfun {
 		let f = self.glfwSetMonitorCallback
+		// SAFETY: glfwSetMonitorCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(callback)
 	}
 
 	pub fun glfwGetVideoModes(self, monitor: ?*GLFWmonitor, count: ?*I32) -> ?*GLFWvidmode {
 		let f = self.glfwGetVideoModes
+		// SAFETY: glfwGetVideoModes was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, count)
 	}
 
 	pub fun glfwGetVideoMode(self, monitor: ?*GLFWmonitor) -> ?*GLFWvidmode {
 		let f = self.glfwGetVideoMode
+		// SAFETY: glfwGetVideoMode was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor)
 	}
 
 	pub fun glfwSetGamma(self, monitor: ?*GLFWmonitor, gamma: F32) {
 		let f = self.glfwSetGamma
+		// SAFETY: glfwSetGamma was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, gamma)
 	}
 
 	pub fun glfwGetGammaRamp(self, monitor: ?*GLFWmonitor) -> ?*GLFWgammaramp {
 		let f = self.glfwGetGammaRamp
+		// SAFETY: glfwGetGammaRamp was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor)
 	}
 
 	pub fun glfwSetGammaRamp(self, monitor: ?*GLFWmonitor, ramp: ?*GLFWgammaramp) {
 		let f = self.glfwSetGammaRamp
+		// SAFETY: glfwSetGammaRamp was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(monitor, ramp)
 	}
 
 	pub fun glfwDefaultWindowHints(self) {
 		let f = self.glfwDefaultWindowHints
+		// SAFETY: glfwDefaultWindowHints was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwWindowHint(self, hint: I32, value: I32) {
 		let f = self.glfwWindowHint
+		// SAFETY: glfwWindowHint was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(hint, value)
 	}
 
 	pub fun glfwWindowHintString(self, hint: I32, value: ?*U8) {
 		let f = self.glfwWindowHintString
+		// SAFETY: glfwWindowHintString was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(hint, value)
 	}
 
@@ -1121,51 +1150,61 @@ def Api {
 		share: ?*GLFWwindow,
 	) -> ?*GLFWwindow {
 		let f = self.glfwCreateWindow
+		// SAFETY: glfwCreateWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(width, height, title, monitor, share)
 	}
 
 	pub fun glfwDestroyWindow(self, window: ?*GLFWwindow) {
 		let f = self.glfwDestroyWindow
+		// SAFETY: glfwDestroyWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwWindowShouldClose(self, window: ?*GLFWwindow) -> I32 {
 		let f = self.glfwWindowShouldClose
+		// SAFETY: glfwWindowShouldClose was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwSetWindowShouldClose(self, window: ?*GLFWwindow, value: I32) {
 		let f = self.glfwSetWindowShouldClose
+		// SAFETY: glfwSetWindowShouldClose was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, value)
 	}
 
 	pub fun glfwGetWindowTitle(self, window: ?*GLFWwindow) -> ?*U8 {
 		let f = self.glfwGetWindowTitle
+		// SAFETY: glfwGetWindowTitle was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwSetWindowTitle(self, window: ?*GLFWwindow, title: ?*U8) {
 		let f = self.glfwSetWindowTitle
+		// SAFETY: glfwSetWindowTitle was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, title)
 	}
 
 	pub fun glfwSetWindowIcon(self, window: ?*GLFWwindow, count: I32, images: ?*GLFWimage) {
 		let f = self.glfwSetWindowIcon
+		// SAFETY: glfwSetWindowIcon was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, count, images)
 	}
 
 	pub fun glfwGetWindowPos(self, window: ?*GLFWwindow, xpos: ?*I32, ypos: ?*I32) {
 		let f = self.glfwGetWindowPos
+		// SAFETY: glfwGetWindowPos was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, xpos, ypos)
 	}
 
 	pub fun glfwSetWindowPos(self, window: ?*GLFWwindow, xpos: I32, ypos: I32) {
 		let f = self.glfwSetWindowPos
+		// SAFETY: glfwSetWindowPos was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, xpos, ypos)
 	}
 
 	pub fun glfwGetWindowSize(self, window: ?*GLFWwindow, width: ?*I32, height: ?*I32) {
 		let f = self.glfwGetWindowSize
+		// SAFETY: glfwGetWindowSize was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, width, height)
 	}
 
@@ -1178,81 +1217,97 @@ def Api {
 		maxheight: I32,
 	) {
 		let f = self.glfwSetWindowSizeLimits
+		// SAFETY: glfwSetWindowSizeLimits was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, minwidth, minheight, maxwidth, maxheight)
 	}
 
 	pub fun glfwSetWindowAspectRatio(self, window: ?*GLFWwindow, numer: I32, denom: I32) {
 		let f = self.glfwSetWindowAspectRatio
+		// SAFETY: glfwSetWindowAspectRatio was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, numer, denom)
 	}
 
 	pub fun glfwSetWindowSize(self, window: ?*GLFWwindow, width: I32, height: I32) {
 		let f = self.glfwSetWindowSize
+		// SAFETY: glfwSetWindowSize was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, width, height)
 	}
 
 	pub fun glfwGetFramebufferSize(self, window: ?*GLFWwindow, width: ?*I32, height: ?*I32) {
 		let f = self.glfwGetFramebufferSize
+		// SAFETY: glfwGetFramebufferSize was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, width, height)
 	}
 
 	pub fun glfwGetWindowFrameSize(self, window: ?*GLFWwindow, left: ?*I32, top: ?*I32, right: ?*I32, bottom: ?*I32) {
 		let f = self.glfwGetWindowFrameSize
+		// SAFETY: glfwGetWindowFrameSize was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, left, top, right, bottom)
 	}
 
 	pub fun glfwGetWindowContentScale(self, window: ?*GLFWwindow, xscale: ?*F32, yscale: ?*F32) {
 		let f = self.glfwGetWindowContentScale
+		// SAFETY: glfwGetWindowContentScale was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, xscale, yscale)
 	}
 
 	pub fun glfwGetWindowOpacity(self, window: ?*GLFWwindow) -> F32 {
 		let f = self.glfwGetWindowOpacity
+		// SAFETY: glfwGetWindowOpacity was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwSetWindowOpacity(self, window: ?*GLFWwindow, opacity: F32) {
 		let f = self.glfwSetWindowOpacity
+		// SAFETY: glfwSetWindowOpacity was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, opacity)
 	}
 
 	pub fun glfwIconifyWindow(self, window: ?*GLFWwindow) {
 		let f = self.glfwIconifyWindow
+		// SAFETY: glfwIconifyWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwRestoreWindow(self, window: ?*GLFWwindow) {
 		let f = self.glfwRestoreWindow
+		// SAFETY: glfwRestoreWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwMaximizeWindow(self, window: ?*GLFWwindow) {
 		let f = self.glfwMaximizeWindow
+		// SAFETY: glfwMaximizeWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwShowWindow(self, window: ?*GLFWwindow) {
 		let f = self.glfwShowWindow
+		// SAFETY: glfwShowWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwHideWindow(self, window: ?*GLFWwindow) {
 		let f = self.glfwHideWindow
+		// SAFETY: glfwHideWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwFocusWindow(self, window: ?*GLFWwindow) {
 		let f = self.glfwFocusWindow
+		// SAFETY: glfwFocusWindow was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwRequestWindowAttention(self, window: ?*GLFWwindow) {
 		let f = self.glfwRequestWindowAttention
+		// SAFETY: glfwRequestWindowAttention was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwGetWindowMonitor(self, window: ?*GLFWwindow) -> ?*GLFWmonitor {
 		let f = self.glfwGetWindowMonitor
+		// SAFETY: glfwGetWindowMonitor was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
@@ -1267,41 +1322,49 @@ def Api {
 		refreshRate: I32,
 	) {
 		let f = self.glfwSetWindowMonitor
+		// SAFETY: glfwSetWindowMonitor was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, monitor, xpos, ypos, width, height, refreshRate)
 	}
 
 	pub fun glfwGetWindowAttrib(self, window: ?*GLFWwindow, attrib: I32) -> I32 {
 		let f = self.glfwGetWindowAttrib
+		// SAFETY: glfwGetWindowAttrib was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, attrib)
 	}
 
 	pub fun glfwSetWindowAttrib(self, window: ?*GLFWwindow, attrib: I32, value: I32) {
 		let f = self.glfwSetWindowAttrib
+		// SAFETY: glfwSetWindowAttrib was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, attrib, value)
 	}
 
 	pub fun glfwSetWindowUserPointer(self, window: ?*GLFWwindow, pointer: ?*ffi.CVoid) {
 		let f = self.glfwSetWindowUserPointer
+		// SAFETY: glfwSetWindowUserPointer was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, pointer)
 	}
 
 	pub fun glfwGetWindowUserPointer(self, window: ?*GLFWwindow) -> ?*ffi.CVoid {
 		let f = self.glfwGetWindowUserPointer
+		// SAFETY: glfwGetWindowUserPointer was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwSetWindowPosCallback(self, window: ?*GLFWwindow, callback: GLFWwindowposfun) -> GLFWwindowposfun {
 		let f = self.glfwSetWindowPosCallback
+		// SAFETY: glfwSetWindowPosCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetWindowSizeCallback(self, window: ?*GLFWwindow, callback: GLFWwindowsizefun) -> GLFWwindowsizefun {
 		let f = self.glfwSetWindowSizeCallback
+		// SAFETY: glfwSetWindowSizeCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetWindowCloseCallback(self, window: ?*GLFWwindow, callback: GLFWwindowclosefun) -> GLFWwindowclosefun {
 		let f = self.glfwSetWindowCloseCallback
+		// SAFETY: glfwSetWindowCloseCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
@@ -1311,11 +1374,13 @@ def Api {
 		callback: GLFWwindowrefreshfun,
 	) -> GLFWwindowrefreshfun {
 		let f = self.glfwSetWindowRefreshCallback
+		// SAFETY: glfwSetWindowRefreshCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetWindowFocusCallback(self, window: ?*GLFWwindow, callback: GLFWwindowfocusfun) -> GLFWwindowfocusfun {
 		let f = self.glfwSetWindowFocusCallback
+		// SAFETY: glfwSetWindowFocusCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
@@ -1325,6 +1390,7 @@ def Api {
 		callback: GLFWwindowiconifyfun,
 	) -> GLFWwindowiconifyfun {
 		let f = self.glfwSetWindowIconifyCallback
+		// SAFETY: glfwSetWindowIconifyCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
@@ -1334,6 +1400,7 @@ def Api {
 		callback: GLFWwindowmaximizefun,
 	) -> GLFWwindowmaximizefun {
 		let f = self.glfwSetWindowMaximizeCallback
+		// SAFETY: glfwSetWindowMaximizeCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
@@ -1343,6 +1410,7 @@ def Api {
 		callback: GLFWframebuffersizefun,
 	) -> GLFWframebuffersizefun {
 		let f = self.glfwSetFramebufferSizeCallback
+		// SAFETY: glfwSetFramebufferSizeCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
@@ -1352,271 +1420,325 @@ def Api {
 		callback: GLFWwindowcontentscalefun,
 	) -> GLFWwindowcontentscalefun {
 		let f = self.glfwSetWindowContentScaleCallback
+		// SAFETY: glfwSetWindowContentScaleCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwPollEvents(self) {
 		let f = self.glfwPollEvents
+		// SAFETY: glfwPollEvents was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwWaitEvents(self) {
 		let f = self.glfwWaitEvents
+		// SAFETY: glfwWaitEvents was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwWaitEventsTimeout(self, timeout: F64) {
 		let f = self.glfwWaitEventsTimeout
+		// SAFETY: glfwWaitEventsTimeout was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(timeout)
 	}
 
 	pub fun glfwPostEmptyEvent(self) {
 		let f = self.glfwPostEmptyEvent
+		// SAFETY: glfwPostEmptyEvent was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwGetInputMode(self, window: ?*GLFWwindow, mode: I32) -> I32 {
 		let f = self.glfwGetInputMode
+		// SAFETY: glfwGetInputMode was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, mode)
 	}
 
 	pub fun glfwSetInputMode(self, window: ?*GLFWwindow, mode: I32, value: I32) {
 		let f = self.glfwSetInputMode
+		// SAFETY: glfwSetInputMode was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, mode, value)
 	}
 
 	pub fun glfwRawMouseMotionSupported(self) -> I32 {
 		let f = self.glfwRawMouseMotionSupported
+		// SAFETY: glfwRawMouseMotionSupported was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwGetKeyName(self, key: I32, scancode: I32) -> ?*U8 {
 		let f = self.glfwGetKeyName
+		// SAFETY: glfwGetKeyName was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(key, scancode)
 	}
 
 	pub fun glfwGetKeyScancode(self, key: I32) -> I32 {
 		let f = self.glfwGetKeyScancode
+		// SAFETY: glfwGetKeyScancode was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(key)
 	}
 
 	pub fun glfwGetKey(self, window: ?*GLFWwindow, key: I32) -> I32 {
 		let f = self.glfwGetKey
+		// SAFETY: glfwGetKey was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, key)
 	}
 
 	pub fun glfwGetMouseButton(self, window: ?*GLFWwindow, button: I32) -> I32 {
 		let f = self.glfwGetMouseButton
+		// SAFETY: glfwGetMouseButton was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, button)
 	}
 
 	pub fun glfwGetCursorPos(self, window: ?*GLFWwindow, xpos: ?*F64, ypos: ?*F64) {
 		let f = self.glfwGetCursorPos
+		// SAFETY: glfwGetCursorPos was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, xpos, ypos)
 	}
 
 	pub fun glfwSetCursorPos(self, window: ?*GLFWwindow, xpos: F64, ypos: F64) {
 		let f = self.glfwSetCursorPos
+		// SAFETY: glfwSetCursorPos was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, xpos, ypos)
 	}
 
 	pub fun glfwCreateCursor(self, image: ?*GLFWimage, xhot: I32, yhot: I32) -> ?*GLFWcursor {
 		let f = self.glfwCreateCursor
+		// SAFETY: glfwCreateCursor was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(image, xhot, yhot)
 	}
 
 	pub fun glfwCreateStandardCursor(self, shape: I32) -> ?*GLFWcursor {
 		let f = self.glfwCreateStandardCursor
+		// SAFETY: glfwCreateStandardCursor was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(shape)
 	}
 
 	pub fun glfwDestroyCursor(self, cursor: ?*GLFWcursor) {
 		let f = self.glfwDestroyCursor
+		// SAFETY: glfwDestroyCursor was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(cursor)
 	}
 
 	pub fun glfwSetCursor(self, window: ?*GLFWwindow, cursor: ?*GLFWcursor) {
 		let f = self.glfwSetCursor
+		// SAFETY: glfwSetCursor was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, cursor)
 	}
 
 	pub fun glfwSetKeyCallback(self, window: ?*GLFWwindow, callback: GLFWkeyfun) -> GLFWkeyfun {
 		let f = self.glfwSetKeyCallback
+		// SAFETY: glfwSetKeyCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetCharCallback(self, window: ?*GLFWwindow, callback: GLFWcharfun) -> GLFWcharfun {
 		let f = self.glfwSetCharCallback
+		// SAFETY: glfwSetCharCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetCharModsCallback(self, window: ?*GLFWwindow, callback: GLFWcharmodsfun) -> GLFWcharmodsfun {
 		let f = self.glfwSetCharModsCallback
+		// SAFETY: glfwSetCharModsCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetMouseButtonCallback(self, window: ?*GLFWwindow, callback: GLFWmousebuttonfun) -> GLFWmousebuttonfun {
 		let f = self.glfwSetMouseButtonCallback
+		// SAFETY: glfwSetMouseButtonCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetCursorPosCallback(self, window: ?*GLFWwindow, callback: GLFWcursorposfun) -> GLFWcursorposfun {
 		let f = self.glfwSetCursorPosCallback
+		// SAFETY: glfwSetCursorPosCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetCursorEnterCallback(self, window: ?*GLFWwindow, callback: GLFWcursorenterfun) -> GLFWcursorenterfun {
 		let f = self.glfwSetCursorEnterCallback
+		// SAFETY: glfwSetCursorEnterCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetScrollCallback(self, window: ?*GLFWwindow, callback: GLFWscrollfun) -> GLFWscrollfun {
 		let f = self.glfwSetScrollCallback
+		// SAFETY: glfwSetScrollCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwSetDropCallback(self, window: ?*GLFWwindow, callback: GLFWdropfun) -> GLFWdropfun {
 		let f = self.glfwSetDropCallback
+		// SAFETY: glfwSetDropCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, callback)
 	}
 
 	pub fun glfwJoystickPresent(self, jid: I32) -> I32 {
 		let f = self.glfwJoystickPresent
+		// SAFETY: glfwJoystickPresent was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid)
 	}
 
 	pub fun glfwGetJoystickAxes(self, jid: I32, count: ?*I32) -> ?*F32 {
 		let f = self.glfwGetJoystickAxes
+		// SAFETY: glfwGetJoystickAxes was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid, count)
 	}
 
 	pub fun glfwGetJoystickButtons(self, jid: I32, count: ?*I32) -> ?*U8 {
 		let f = self.glfwGetJoystickButtons
+		// SAFETY: glfwGetJoystickButtons was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid, count)
 	}
 
 	pub fun glfwGetJoystickHats(self, jid: I32, count: ?*I32) -> ?*U8 {
 		let f = self.glfwGetJoystickHats
+		// SAFETY: glfwGetJoystickHats was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid, count)
 	}
 
 	pub fun glfwGetJoystickName(self, jid: I32) -> ?*U8 {
 		let f = self.glfwGetJoystickName
+		// SAFETY: glfwGetJoystickName was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid)
 	}
 
 	pub fun glfwGetJoystickGUID(self, jid: I32) -> ?*U8 {
 		let f = self.glfwGetJoystickGUID
+		// SAFETY: glfwGetJoystickGUID was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid)
 	}
 
 	pub fun glfwSetJoystickUserPointer(self, jid: I32, pointer: ?*ffi.CVoid) {
 		let f = self.glfwSetJoystickUserPointer
+		// SAFETY: glfwSetJoystickUserPointer was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid, pointer)
 	}
 
 	pub fun glfwGetJoystickUserPointer(self, jid: I32) -> ?*ffi.CVoid {
 		let f = self.glfwGetJoystickUserPointer
+		// SAFETY: glfwGetJoystickUserPointer was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid)
 	}
 
 	pub fun glfwJoystickIsGamepad(self, jid: I32) -> I32 {
 		let f = self.glfwJoystickIsGamepad
+		// SAFETY: glfwJoystickIsGamepad was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid)
 	}
 
 	pub fun glfwSetJoystickCallback(self, callback: GLFWjoystickfun) -> GLFWjoystickfun {
 		let f = self.glfwSetJoystickCallback
+		// SAFETY: glfwSetJoystickCallback was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(callback)
 	}
 
 	pub fun glfwUpdateGamepadMappings(self, string: ?*U8) -> I32 {
 		let f = self.glfwUpdateGamepadMappings
+		// SAFETY: glfwUpdateGamepadMappings was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(string)
 	}
 
 	pub fun glfwGetGamepadName(self, jid: I32) -> ?*U8 {
 		let f = self.glfwGetGamepadName
+		// SAFETY: glfwGetGamepadName was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid)
 	}
 
 	pub fun glfwGetGamepadState(self, jid: I32, state: ?*GLFWgamepadstate) -> I32 {
 		let f = self.glfwGetGamepadState
+		// SAFETY: glfwGetGamepadState was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(jid, state)
 	}
 
 	pub fun glfwSetClipboardString(self, window: ?*GLFWwindow, string: ?*U8) {
 		let f = self.glfwSetClipboardString
+		// SAFETY: glfwSetClipboardString was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window, string)
 	}
 
 	pub fun glfwGetClipboardString(self, window: ?*GLFWwindow) -> ?*U8 {
 		let f = self.glfwGetClipboardString
+		// SAFETY: glfwGetClipboardString was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwGetTime(self) -> F64 {
 		let f = self.glfwGetTime
+		// SAFETY: glfwGetTime was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwSetTime(self, time: F64) {
 		let f = self.glfwSetTime
+		// SAFETY: glfwSetTime was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(time)
 	}
 
 	pub fun glfwGetTimerValue(self) -> U64 {
 		let f = self.glfwGetTimerValue
+		// SAFETY: glfwGetTimerValue was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwGetTimerFrequency(self) -> U64 {
 		let f = self.glfwGetTimerFrequency
+		// SAFETY: glfwGetTimerFrequency was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwMakeContextCurrent(self, window: ?*GLFWwindow) {
 		let f = self.glfwMakeContextCurrent
+		// SAFETY: glfwMakeContextCurrent was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwGetCurrentContext(self) -> ?*GLFWwindow {
 		let f = self.glfwGetCurrentContext
+		// SAFETY: glfwGetCurrentContext was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwSwapBuffers(self, window: ?*GLFWwindow) {
 		let f = self.glfwSwapBuffers
+		// SAFETY: glfwSwapBuffers was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(window)
 	}
 
 	pub fun glfwSwapInterval(self, interval: I32) {
 		let f = self.glfwSwapInterval
+		// SAFETY: glfwSwapInterval was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(interval)
 	}
 
 	pub fun glfwExtensionSupported(self, extension: ?*U8) -> I32 {
 		let f = self.glfwExtensionSupported
+		// SAFETY: glfwExtensionSupported was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(extension)
 	}
 
 	pub fun glfwGetProcAddress(self, procname: ?*U8) -> GLFWglproc {
 		let f = self.glfwGetProcAddress
+		// SAFETY: glfwGetProcAddress was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(procname)
 	}
 
 	pub fun glfwVulkanSupported(self) -> I32 {
 		let f = self.glfwVulkanSupported
+		// SAFETY: glfwVulkanSupported was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call()
 	}
 
 	pub fun glfwGetRequiredInstanceExtensions(self, count: ?*U32) -> ?*?*U8 {
 		let f = self.glfwGetRequiredInstanceExtensions
+		// SAFETY: glfwGetRequiredInstanceExtensions was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(count)
 	}
 
 	pub fun glfwGetInstanceProcAddress(self, instance: ?*ffi.CVoid, procname: ?*U8) -> GLFWvkproc {
 		let f = self.glfwGetInstanceProcAddress
+		// SAFETY: glfwGetInstanceProcAddress was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(instance, procname)
 	}
 
@@ -1627,6 +1749,7 @@ def Api {
 		queuefamily: U32,
 	) -> I32 {
 		let f = self.glfwGetPhysicalDevicePresentationSupport
+		// SAFETY: glfwGetPhysicalDevicePresentationSupport was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(instance, device, queuefamily)
 	}
 
@@ -1638,6 +1761,7 @@ def Api {
 		surface: ?*ffi.CVoid,
 	) -> ffi.CVoid {
 		let f = self.glfwCreateWindowSurface
+		// SAFETY: glfwCreateWindowSurface was resolved from the live GLFW library; arguments match its C ABI signature.
 		unsafe f.Call(instance, window, allocator, surface)
 	}
 }
