@@ -1,12 +1,25 @@
 # glfw
 
+English | [简体中文](README.zh-CN.md)
+
 GLFW 3.4 dynamic FFI bindings and idiomatic Lin wrappers for cross-platform windowing, input handling, clipboard access, multi-monitor queries, and high-resolution timing.
 
-Raw bindings (`src/raw.lin`) are generated directly from the official upstream `GLFW/glfw3.h` (`GLFW 3.4.0`, Zlib/libpng license, stored in `headers/GLFW/glfw3.h`) using `bindgen --mode dynamic` (`std.ffi` + `LoadLibraryA`/`dlopen`, zero link-time C toolchain dependency).
+Raw bindings (`src/raw.lin`) are generated directly from the official upstream `GLFW/glfw3.h` (`GLFW 3.4.0`, Zlib/libpng license, stored in `headers/GLFW/glfw3.h`) using `bindgen --mode dynamic`, backed by [`dynload`](https://github.com/lin-community/dynload) (`>= 0.1.5`) and `core.alloc` (zero link-time C toolchain dependency).
+
+## Requirements
+
+- [Lin](https://github.com/linlang-dev/lin) `>= 0.22.0`
+
+## Installation
+
+```toml
+[dependencies]
+"lin-community/glfw" = "0.2.0"
+```
 
 ## Features
 
-- **Dynamic Loading (`std.ffi`)**: Loads `glfw3` at runtime with cross-platform candidate resolution (`glfw3.dll` / `libglfw.so.3` / `libglfw.3.dylib`) and `LIN_GLFW_LIB` environment variable override.
+- **Dynamic Loading (`dynload`)**: Loads `glfw3` at runtime with cross-platform candidate resolution (`glfw3.dll` / `libglfw.so.3` / `libglfw.3.dylib`) and `LIN_GLFW_LIB` environment variable override.
 - **Idiomatic `defer` Lifecycle**: `Glfw.Init()` / `defer g.Terminate()` and `g.CreateWindow(...)` / `defer win.Destroy()` with idempotent cleanup guards.
 - **Window Hints & Attributes**: Declarative `WindowHints` presets (`Default()`, `NoApi()`, `OpenGLCore(major, minor)`), raw `WindowHint` / `WindowHintString`, and full window geometry/visibility/focus/attribute controls.
 - **Event Loop & Callback Wrappers**: `PollEvents`, `WaitEvents`, `WaitEventsTimeout`, `PostEmptyEvent`, raw C callback setters (`SetKeyCallback`, `SetMouseButtonCallback`, `SetCursorPosCallback`, `SetScrollCallback`, `SetWindowSizeCallback`, etc.), and a managed `EventQueue` (`win.EnableEventQueue()`) backed by `ffi.GcHandle` + C trampolines.
@@ -74,12 +87,13 @@ fun main() -> Unit ! glfw.GlfwError {
 
 ## Development & Testing
 
-All unit tests run cleanly in headless environments without a native GLFW shared library:
+All unit tests and the headless `@Bench` suite run cleanly in headless environments without a native GLFW shared library:
 
 ```bash
 lin fmt --check .
 lin check --deny-warnings .
 lin test --no-cache -v .
+lin bench . --samples 5 --time 200ms
 ```
 
 ## Upstream Header License
