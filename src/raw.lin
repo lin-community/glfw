@@ -426,11 +426,11 @@ pub const GLFW_PLATFORM_X11: I32 = 393220
 pub const GLFW_PLATFORM_NULL: I32 = 393221
 pub const GLFW_DONT_CARE: I32 = -1
 
-pub type GLFWmonitor = ffi.CVoid
+pub alias GLFWmonitor = ffi.CVoid
 
-pub type GLFWwindow = ffi.CVoid
+pub alias GLFWwindow = ffi.CVoid
 
-pub type GLFWcursor = ffi.CVoid
+pub alias GLFWcursor = ffi.CVoid
 
 @ReprC
 pub struct GLFWvidmode {
@@ -471,31 +471,31 @@ pub struct GLFWallocator {
 	pub user: ?*ffi.CVoid
 }
 
-pub type GLFWglproc = ?ffi.CFunc[() -> Unit]
-pub type GLFWvkproc = ?ffi.CFunc[() -> Unit]
-pub type GLFWallocatefun = ?ffi.CFunc[(USize, ?*ffi.CVoid) -> ?*ffi.CVoid]
-pub type GLFWreallocatefun = ?ffi.CFunc[(?*ffi.CVoid, USize, ?*ffi.CVoid) -> ?*ffi.CVoid]
-pub type GLFWdeallocatefun = ?ffi.CFunc[(?*ffi.CVoid, ?*ffi.CVoid) -> Unit]
-pub type GLFWerrorfun = ?ffi.CFunc[(I32, ?*U8) -> Unit]
-pub type GLFWwindowposfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
-pub type GLFWwindowsizefun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
-pub type GLFWwindowclosefun = ?ffi.CFunc[(?*GLFWwindow) -> Unit]
-pub type GLFWwindowrefreshfun = ?ffi.CFunc[(?*GLFWwindow) -> Unit]
-pub type GLFWwindowfocusfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
-pub type GLFWwindowiconifyfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
-pub type GLFWwindowmaximizefun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
-pub type GLFWframebuffersizefun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
-pub type GLFWwindowcontentscalefun = ?ffi.CFunc[(?*GLFWwindow, F32, F32) -> Unit]
-pub type GLFWmousebuttonfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32, I32) -> Unit]
-pub type GLFWcursorposfun = ?ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
-pub type GLFWcursorenterfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
-pub type GLFWscrollfun = ?ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
-pub type GLFWkeyfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32, I32, I32) -> Unit]
-pub type GLFWcharfun = ?ffi.CFunc[(?*GLFWwindow, U32) -> Unit]
-pub type GLFWcharmodsfun = ?ffi.CFunc[(?*GLFWwindow, U32, I32) -> Unit]
-pub type GLFWdropfun = ?ffi.CFunc[(?*GLFWwindow, I32, ?*?*U8) -> Unit]
-pub type GLFWmonitorfun = ?ffi.CFunc[(?*GLFWmonitor, I32) -> Unit]
-pub type GLFWjoystickfun = ?ffi.CFunc[(I32, I32) -> Unit]
+pub alias GLFWglproc = ?ffi.CFunc[() -> Unit]
+pub alias GLFWvkproc = ?ffi.CFunc[() -> Unit]
+pub alias GLFWallocatefun = ?ffi.CFunc[(USize, ?*ffi.CVoid) -> ?*ffi.CVoid]
+pub alias GLFWreallocatefun = ?ffi.CFunc[(?*ffi.CVoid, USize, ?*ffi.CVoid) -> ?*ffi.CVoid]
+pub alias GLFWdeallocatefun = ?ffi.CFunc[(?*ffi.CVoid, ?*ffi.CVoid) -> Unit]
+pub alias GLFWerrorfun = ?ffi.CFunc[(I32, ?*U8) -> Unit]
+pub alias GLFWwindowposfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+pub alias GLFWwindowsizefun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+pub alias GLFWwindowclosefun = ?ffi.CFunc[(?*GLFWwindow) -> Unit]
+pub alias GLFWwindowrefreshfun = ?ffi.CFunc[(?*GLFWwindow) -> Unit]
+pub alias GLFWwindowfocusfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWwindowiconifyfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWwindowmaximizefun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWframebuffersizefun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+pub alias GLFWwindowcontentscalefun = ?ffi.CFunc[(?*GLFWwindow, F32, F32) -> Unit]
+pub alias GLFWmousebuttonfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32, I32) -> Unit]
+pub alias GLFWcursorposfun = ?ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
+pub alias GLFWcursorenterfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWscrollfun = ?ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
+pub alias GLFWkeyfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32, I32, I32) -> Unit]
+pub alias GLFWcharfun = ?ffi.CFunc[(?*GLFWwindow, U32) -> Unit]
+pub alias GLFWcharmodsfun = ?ffi.CFunc[(?*GLFWwindow, U32, I32) -> Unit]
+pub alias GLFWdropfun = ?ffi.CFunc[(?*GLFWwindow, I32, ?*?*U8) -> Unit]
+pub alias GLFWmonitorfun = ?ffi.CFunc[(?*GLFWmonitor, I32) -> Unit]
+pub alias GLFWjoystickfun = ?ffi.CFunc[(I32, I32) -> Unit]
 
 /// Dynamically loaded C API function pointer table.
 pub struct Api {
