@@ -1,4 +1,4 @@
-# Lin Programming Language — LLM Reference (lin 0.22.0-rc.1)
+# Lin Programming Language — LLM Reference (lin 0.22.0)
 
 > Auto-generated directly from the compiler's embedded prelude SSOT and source ASTs (`lin doc --format llms`).
 
@@ -14,7 +14,7 @@
 - **Machine-Readable CLI**: `lin check --format json`, `lin build --format json`, `lin test --format json`, `lin inspect --format json`, `lin targets --format json`, `lin doc --format llms`, `lin mcp`.
 
 ## Module `glfw`
-Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src/raw.lin`.
+Binding error codes, symbolic name helpers, modifier/timer helpers, and `GlfwError`.
 - `pub const ERR_NOT_INITIALIZED: I32`
 - `pub const ERR_OBJECT_DESTROYED: I32`
 - `pub const ERR_INVALID_ARGUMENT: I32`
@@ -39,21 +39,6 @@ Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src
 - `pub fun GlfwError.IsLibraryMissing(self) -> Bool` — Returns `true` if the GLFW shared library could not be loaded.
 - `pub fun GlfwError.IsDestroyed(self) -> Bool` — Returns `true` if an operation was attempted on a destroyed window or terminated context.
 - `pub fun GlfwError.ToString(self) -> String` — Formats the error as a readable diagnostic string.
-- `pub struct Size2i { pub width: I32 pub height: I32 }` — 2D integer size (width, height).
-- `pub struct Pos2i { pub x: I32 pub y: I32 }` — 2D integer position (x, y).
-- `pub struct Pos2f { pub x: F64 pub y: F64 }` — 2D floating-point cursor position (x, y).
-- `pub struct Scale2f { pub x: F32 pub y: F32 }` — 2D floating-point content scale (x, y).
-- `pub struct MonitorWorkarea { pub x: I32 pub y: I32 pub width: I32 pub height: I32 }` — Monitor workarea rectangle in screen coordinates.
-- `pub struct VersionInfo { pub major: I32 pub minor: I32 pub rev: I32 }` — Runtime GLFW semantic version (`major.minor.revision`).
-- `pub fun VersionInfo.ToString(self) -> String` — Formats the version as `"major.minor.rev"`.
-- `pub struct VideoMode { pub width: I32 pub height: I32 pub redBits: I32 pub greenBits: I32 pub blueBits: I32 pub refreshRate: I32 }` — High-level copy of a monitor's `GLFWvidmode`.
-- `pub fun VideoMode.FromRaw(raw: GLFWvidmode) -> VideoMode` — Copies fields from a raw `GLFWvidmode`.
-- `pub fun VideoMode.ColorBits(self) -> I32` — Returns total color bit depth (`redBits + greenBits + blueBits`).
-- `pub fun VideoMode.ToString(self) -> String` — Formats the video mode as `"1920x1080@60Hz (24bpp)"`.
-- `pub struct WindowHints { pub resizable: Bool pub visible: Bool pub decorated: Bool pub focused: Bool pub floating: Bool pub maximized: Bool pub transparentFramebuffer: Bool pub scaleToMonitor: Bool pub samples: I32 pub clientApi: I32 pub contextVersionMajor: I32 pub contextVersionMinor: I32 pub openglProfile: I32 pub openglForwardCompat: Bool }` — Declarative window creation hints applied via `Glfw.ApplyWindowHints` or `Glfw.CreateWindowWithHints`.
-- `pub fun WindowHints.Default() -> WindowHints` — Returns default GLFW window hints (resizable, visible, decorated, OpenGL client API).
-- `pub fun WindowHints.NoApi() -> WindowHints` — Returns hints configured for headless / Vulkan / WebGPU (`GLFW_NO_API`) windows.
-- `pub fun WindowHints.OpenGLCore(major: I32, minor: I32) -> WindowHints` — Returns hints configured for an OpenGL Core Profile context (`major.minor`, forward-compatible).
 - `pub enum WindowEvent { Key(I32, I32, I32, I32) Char(U32) MouseButton(I32, I32, I32) CursorPos(F64, F64) CursorEnter(Bool) Scroll(F64, F64) WindowPos(I32, I32) WindowSize(I32, I32) WindowClose WindowRefresh WindowFocus(Bool) WindowIconify(Bool) WindowMaximize(Bool) FramebufferSize(I32, I32) ContentScale(F32, F32) }` — High-level event captured by `EventQueue` from GLFW keyboard, mouse, and window C callbacks.
 - `pub struct EventQueue { /* private fields */ }` — Thread-local / window-bound FIFO queue of `WindowEvent`s populated by GLFW callbacks.
 - `pub fun EventQueue.New() -> EventQueue` — Creates an empty `EventQueue`.
@@ -62,63 +47,6 @@ Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src
 - `pub fun EventQueue.IsEmpty(self) -> Bool` — Returns `true` if there are no pending events.
 - `pub fun EventQueue.Drain(self) -> List[WindowEvent]` — Drains and returns all queued events in FIFO order, clearing the queue.
 - `pub fun EventQueue.Clear(self)` — Clears all pending events.
-- `pub struct Monitor { /* private fields */ }` — Handle to a connected physical monitor.
-- `pub fun Monitor.IsValid(self) -> Bool` — Returns `true` if this monitor handle is non-null.
-- `pub fun Monitor.Raw(self) -> Option[*GLFWmonitor]` — Returns the underlying `GLFWmonitor*` pointer.
-- `pub fun Monitor.Name(self) -> String` — Returns the human-readable UTF-8 name of the monitor.
-- `pub fun Monitor.Pos(self) -> Pos2i` — Returns the position of the monitor's viewport on the virtual screen.
-- `pub fun Monitor.Workarea(self) -> MonitorWorkarea` — Returns the monitor's workarea (excluding taskbars / menu bars).
-- `pub fun Monitor.PhysicalSizeMm(self) -> Size2i` — Returns the physical size of the display area in millimeters.
-- `pub fun Monitor.ContentScale(self) -> Scale2f` — Returns the content scale (DPI scaling ratio) for the monitor.
-- `pub fun Monitor.VideoMode(self) -> Option[VideoMode]` — Returns the current active `VideoMode` of the monitor.
-- `pub fun Monitor.VideoModes(self) -> List[VideoMode]` — Returns all supported `VideoMode`s for the monitor.
-- `pub struct Window { /* private fields */ }` — Managed GLFW window handle. Destroy with `defer win.Destroy()`.
-- `pub fun Window.IsValid(self) -> Bool` — Returns `true` if the window has not been destroyed.
-- `pub fun Window.Raw(self) -> Option[*GLFWwindow]` — Returns the underlying `GLFWwindow*` pointer.
-- `pub fun Window.ShouldClose(self) -> Bool` — Returns `true` if the user or OS has requested the window to close.
-- `pub fun Window.SetShouldClose(self, value: Bool)` — Sets the window's close flag.
-- `pub fun Window.SetTitle(self, title: String)` — Updates the UTF-8 window title.
-- `pub fun Window.GetSize(self) -> Size2i` — Returns the window size in screen coordinates.
-- `pub fun Window.SetSize(self, width: I32, height: I32)` — Resizes the window to `width x height` in screen coordinates.
-- `pub fun Window.GetFramebufferSize(self) -> Size2i` — Returns the framebuffer size in pixels (accounts for HiDPI scaling).
-- `pub fun Window.GetPos(self) -> Pos2i` — Returns the window position in screen coordinates.
-- `pub fun Window.SetPos(self, x: I32, y: I32)` — Moves the window to `(x, y)` in screen coordinates.
-- `pub fun Window.GetContentScale(self) -> Scale2f` — Returns the content scale (DPI ratio) of the window.
-- `pub fun Window.GetAttrib(self, attrib: I32) -> I32` — Queries a window attribute (`GLFW_FOCUSED`, `GLFW_VISIBLE`, `GLFW_RESIZABLE`, etc.).
-- `pub fun Window.SetAttrib(self, attrib: I32, value: I32)` — Updates a mutable window attribute (`GLFW_DECORATED`, `GLFW_RESIZABLE`, `GLFW_FLOATING`, etc.).
-- `pub fun Window.Show(self)` — Shows a hidden window.
-- `pub fun Window.Hide(self)` — Hides the window.
-- `pub fun Window.Focus(self)` — Brings the window to front and gives it input focus.
-- `pub fun Window.Iconify(self)` — Minimizes (iconifies) the window.
-- `pub fun Window.Restore(self)` — Restores a minimized or maximized window.
-- `pub fun Window.Maximize(self)` — Maximizes the window.
-- `pub fun Window.MakeContextCurrent(self)` — Makes the OpenGL / OpenGL ES context of this window current on the calling thread.
-- `pub fun Window.SwapBuffers(self)` — Swaps the front and back buffers of this window.
-- `pub fun Window.GetKey(self, key: I32) -> I32` — Returns the last reported state of a keyboard key (`GLFW_PRESS` or `GLFW_RELEASE`).
-- `pub fun Window.GetMouseButton(self, button: I32) -> I32` — Returns the last reported state of a mouse button (`GLFW_PRESS` or `GLFW_RELEASE`).
-- `pub fun Window.GetCursorPos(self) -> Pos2f` — Returns the cursor position relative to the content area of the window.
-- `pub fun Window.SetCursorPos(self, x: F64, y: F64)` — Sets the cursor position relative to the content area of the window.
-- `pub fun Window.SetInputMode(self, mode: I32, value: I32)` — Sets an input mode (e.g. `GLFW_CURSOR`, `GLFW_STICKY_KEYS`, `GLFW_RAW_MOUSE_MOTION`).
-- `pub fun Window.GetInputMode(self, mode: I32) -> I32` — Returns the current value of an input mode.
-- `pub fun Window.GetClipboardString(self) -> String` — Reads the system clipboard as a UTF-8 `String` (returns `""` if empty or unavailable).
-- `pub fun Window.SetClipboardString(self, text: String)` — Writes a UTF-8 `String` to the system clipboard.
-- `pub fun Window.SetKeyCallback(self, cb: GLFWkeyfun) -> GLFWkeyfun` — Registers a raw keyboard callback on this window.
-- `pub fun Window.SetCharCallback(self, cb: GLFWcharfun) -> GLFWcharfun` — Registers a raw Unicode character input callback on this window.
-- `pub fun Window.SetMouseButtonCallback(self, cb: GLFWmousebuttonfun) -> GLFWmousebuttonfun` — Registers a raw mouse button callback on this window.
-- `pub fun Window.SetCursorPosCallback(self, cb: GLFWcursorposfun) -> GLFWcursorposfun` — Registers a raw cursor position callback on this window.
-- `pub fun Window.SetCursorEnterCallback(self, cb: GLFWcursorenterfun) -> GLFWcursorenterfun` — Registers a raw cursor enter/leave callback on this window.
-- `pub fun Window.SetScrollCallback(self, cb: GLFWscrollfun) -> GLFWscrollfun` — Registers a raw scroll wheel callback on this window.
-- `pub fun Window.SetWindowPosCallback(self, cb: GLFWwindowposfun) -> GLFWwindowposfun` — Registers a raw window position callback on this window.
-- `pub fun Window.SetWindowSizeCallback(self, cb: GLFWwindowsizefun) -> GLFWwindowsizefun` — Registers a raw window size callback on this window.
-- `pub fun Window.SetWindowCloseCallback(self, cb: GLFWwindowclosefun) -> GLFWwindowclosefun` — Registers a raw window close callback on this window.
-- `pub fun Window.SetWindowRefreshCallback(self, cb: GLFWwindowrefreshfun) -> GLFWwindowrefreshfun` — Registers a raw window refresh callback on this window.
-- `pub fun Window.SetWindowFocusCallback(self, cb: GLFWwindowfocusfun) -> GLFWwindowfocusfun` — Registers a raw window focus callback on this window.
-- `pub fun Window.SetWindowIconifyCallback(self, cb: GLFWwindowiconifyfun) -> GLFWwindowiconifyfun` — Registers a raw window iconify callback on this window.
-- `pub fun Window.SetWindowMaximizeCallback(self, cb: GLFWwindowmaximizefun) -> GLFWwindowmaximizefun` — Registers a raw window maximize callback on this window.
-- `pub fun Window.SetFramebufferSizeCallback(self, cb: GLFWframebuffersizefun) -> GLFWframebuffersizefun` — Registers a raw framebuffer size callback on this window.
-- `pub fun Window.SetWindowContentScaleCallback(self, cb: GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun` — Registers a raw window content scale callback on this window.
-- `pub fun Window.EnableEventQueue(self) -> Result[^EventQueue,GlfwError]` — Installs C callback trampolines on this window and returns a managed `^EventQueue`
-- `pub fun Window.Destroy(self)` — Destroys the window and releases any attached callback `GcHandle`. Safe to call multiple times.
 - `pub struct Glfw { /* private fields */ }` — Top-level initialized GLFW library handle. Release with `defer g.Terminate()`.
 - `pub fun Glfw.Init() -> Result[Glfw,GlfwError]` — Loads the default GLFW shared library (honoring `LIN_GLFW_LIB`) and initializes GLFW.
 - `pub fun Glfw.InitWithLibrary(libPath: String) -> Result[Glfw,GlfwError]` — Loads GLFW from an explicit library path (or default if empty) and calls `glfwInit`.
@@ -149,6 +77,16 @@ Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src
 - `pub fun Glfw.GetPrimaryMonitor(self) -> Option[Monitor]` — Returns the primary connected monitor, or `.None` if none is available.
 - `pub fun Glfw.GetMonitors(self) -> List[Monitor]` — Returns all currently connected monitors.
 - `pub fun Glfw.Terminate(self)` — Terminates GLFW and releases resources. Safe to call multiple times.
+- `pub struct Monitor { /* private fields */ }` — Handle to a connected physical monitor.
+- `pub fun Monitor.IsValid(self) -> Bool` — Returns `true` if this monitor handle is non-null.
+- `pub fun Monitor.Raw(self) -> Option[*GLFWmonitor]` — Returns the underlying `GLFWmonitor*` pointer.
+- `pub fun Monitor.Name(self) -> String` — Returns the human-readable UTF-8 name of the monitor.
+- `pub fun Monitor.Pos(self) -> Pos2i` — Returns the position of the monitor's viewport on the virtual screen.
+- `pub fun Monitor.Workarea(self) -> MonitorWorkarea` — Returns the monitor's workarea (excluding taskbars / menu bars).
+- `pub fun Monitor.PhysicalSizeMm(self) -> Size2i` — Returns the physical size of the display area in millimeters.
+- `pub fun Monitor.ContentScale(self) -> Scale2f` — Returns the content scale (DPI scaling ratio) for the monitor.
+- `pub fun Monitor.VideoMode(self) -> Option[VideoMode]` — Returns the current active `VideoMode` of the monitor.
+- `pub fun Monitor.VideoModes(self) -> List[VideoMode]` — Returns all supported `VideoMode`s for the monitor.
 - `pub const ERR_LIBRARY_NOT_FOUND: I32`
 - `pub const ERR_SYMBOL_NOT_FOUND: I32`
 - `pub struct LoadError { pub code: I32 pub message: String }` — Error returned when loading the shared library or resolving a C symbol fails.
@@ -156,6 +94,138 @@ Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src
 - `pub fun LoadError.ToString(self) -> String`
 - `pub fun ResolveLibraryCandidates(overridePath: String, envPath: String, osName: String) -> List[String]` — Returns ordered candidate shared library names/paths for `osName`.
 - `pub fun CandidateLibraryPaths(overridePath: String) -> List[String]` — Returns candidate shared library paths for the current host, honoring `LIN_GLFW_LIB`.
+- `pub fun RequireSym(handle: dynload.DynHandle, name: String) -> Result[*ffi.CVoid,dynload.DynError]`
+- `pub fun LoadApi(overridePath: String) -> Result[^Api,LoadError]` — Loads the shared library (using cached default when `overridePath` is empty).
+- `pub fun LoadLibraryFrom(path: String) -> Result[Unit,LoadError]` — Explicitly loads the shared library from `path` and sets it as the default backend.
+- `pub fun IsAvailable() -> Bool` — Returns `true` if a usable shared library can be loaded on this machine.
+- `pub fun LoadedLibraryPath() -> String` — Returns the loaded library path, or `""` if not loaded yet.
+- `pub struct Api { /* private fields */ }` — Dynamically loaded C API function pointer table.
+- `pub fun Api.Handle(self) -> *ffi.CVoid`
+- `pub fun Api.LibraryPath(self) -> String`
+- `pub fun Api.glfwInit(self) -> I32`
+- `pub fun Api.glfwTerminate(self)`
+- `pub fun Api.glfwInitHint(self, hint: I32, value: I32)`
+- `pub fun Api.glfwInitAllocator(self, allocator: Option[*GLFWallocator])`
+- `pub fun Api.glfwInitVulkanLoader(self, loader: Option[*ffi.CVoid])`
+- `pub fun Api.glfwGetVersion(self, major: Option[*I32], minor: Option[*I32], rev: Option[*I32])`
+- `pub fun Api.glfwGetVersionString(self) -> Option[*U8]`
+- `pub fun Api.glfwGetError(self, description: Option[*Option[*U8]]) -> I32`
+- `pub fun Api.glfwSetErrorCallback(self, callback: GLFWerrorfun) -> GLFWerrorfun`
+- `pub fun Api.glfwGetPlatform(self) -> I32`
+- `pub fun Api.glfwPlatformSupported(self, platform: I32) -> I32`
+- `pub fun Api.glfwGetMonitors(self, count: Option[*I32]) -> Option[*Option[*GLFWmonitor]]`
+- `pub fun Api.glfwGetPrimaryMonitor(self) -> Option[*GLFWmonitor]`
+- `pub fun Api.glfwGetMonitorPos(self, monitor: Option[*GLFWmonitor], xpos: Option[*I32], ypos: Option[*I32])`
+- `pub fun Api.glfwGetMonitorWorkarea(self, monitor: Option[*GLFWmonitor], xpos: Option[*I32], ypos: Option[*I32], width: Option[*I32], height: Option[*I32])`
+- `pub fun Api.glfwGetMonitorPhysicalSize(self, monitor: Option[*GLFWmonitor], widthMM: Option[*I32], heightMM: Option[*I32])`
+- `pub fun Api.glfwGetMonitorContentScale(self, monitor: Option[*GLFWmonitor], xscale: Option[*F32], yscale: Option[*F32])`
+- `pub fun Api.glfwGetMonitorName(self, monitor: Option[*GLFWmonitor]) -> Option[*U8]`
+- `pub fun Api.glfwSetMonitorUserPointer(self, monitor: Option[*GLFWmonitor], pointer: Option[*ffi.CVoid])`
+- `pub fun Api.glfwGetMonitorUserPointer(self, monitor: Option[*GLFWmonitor]) -> Option[*ffi.CVoid]`
+- `pub fun Api.glfwSetMonitorCallback(self, callback: GLFWmonitorfun) -> GLFWmonitorfun`
+- `pub fun Api.glfwGetVideoModes(self, monitor: Option[*GLFWmonitor], count: Option[*I32]) -> Option[*GLFWvidmode]`
+- `pub fun Api.glfwGetVideoMode(self, monitor: Option[*GLFWmonitor]) -> Option[*GLFWvidmode]`
+- `pub fun Api.glfwSetGamma(self, monitor: Option[*GLFWmonitor], gamma: F32)`
+- `pub fun Api.glfwGetGammaRamp(self, monitor: Option[*GLFWmonitor]) -> Option[*GLFWgammaramp]`
+- `pub fun Api.glfwSetGammaRamp(self, monitor: Option[*GLFWmonitor], ramp: Option[*GLFWgammaramp])`
+- `pub fun Api.glfwPollEvents(self)`
+- `pub fun Api.glfwWaitEvents(self)`
+- `pub fun Api.glfwWaitEventsTimeout(self, timeout: F64)`
+- `pub fun Api.glfwPostEmptyEvent(self)`
+- `pub fun Api.glfwGetInputMode(self, window: Option[*GLFWwindow], mode: I32) -> I32`
+- `pub fun Api.glfwSetInputMode(self, window: Option[*GLFWwindow], mode: I32, value: I32)`
+- `pub fun Api.glfwRawMouseMotionSupported(self) -> I32`
+- `pub fun Api.glfwGetKeyName(self, key: I32, scancode: I32) -> Option[*U8]`
+- `pub fun Api.glfwGetKeyScancode(self, key: I32) -> I32`
+- `pub fun Api.glfwGetKey(self, window: Option[*GLFWwindow], key: I32) -> I32`
+- `pub fun Api.glfwGetMouseButton(self, window: Option[*GLFWwindow], button: I32) -> I32`
+- `pub fun Api.glfwGetCursorPos(self, window: Option[*GLFWwindow], xpos: Option[*F64], ypos: Option[*F64])`
+- `pub fun Api.glfwSetCursorPos(self, window: Option[*GLFWwindow], xpos: F64, ypos: F64)`
+- `pub fun Api.glfwCreateCursor(self, image: Option[*GLFWimage], xhot: I32, yhot: I32) -> Option[*GLFWcursor]`
+- `pub fun Api.glfwCreateStandardCursor(self, shape: I32) -> Option[*GLFWcursor]`
+- `pub fun Api.glfwDestroyCursor(self, cursor: Option[*GLFWcursor])`
+- `pub fun Api.glfwSetCursor(self, window: Option[*GLFWwindow], cursor: Option[*GLFWcursor])`
+- `pub fun Api.glfwSetKeyCallback(self, window: Option[*GLFWwindow], callback: GLFWkeyfun) -> GLFWkeyfun`
+- `pub fun Api.glfwSetCharCallback(self, window: Option[*GLFWwindow], callback: GLFWcharfun) -> GLFWcharfun`
+- `pub fun Api.glfwSetCharModsCallback(self, window: Option[*GLFWwindow], callback: GLFWcharmodsfun) -> GLFWcharmodsfun`
+- `pub fun Api.glfwSetMouseButtonCallback(self, window: Option[*GLFWwindow], callback: GLFWmousebuttonfun) -> GLFWmousebuttonfun`
+- `pub fun Api.glfwSetCursorPosCallback(self, window: Option[*GLFWwindow], callback: GLFWcursorposfun) -> GLFWcursorposfun`
+- `pub fun Api.glfwSetCursorEnterCallback(self, window: Option[*GLFWwindow], callback: GLFWcursorenterfun) -> GLFWcursorenterfun`
+- `pub fun Api.glfwSetScrollCallback(self, window: Option[*GLFWwindow], callback: GLFWscrollfun) -> GLFWscrollfun`
+- `pub fun Api.glfwSetDropCallback(self, window: Option[*GLFWwindow], callback: GLFWdropfun) -> GLFWdropfun`
+- `pub fun Api.glfwJoystickPresent(self, jid: I32) -> I32`
+- `pub fun Api.glfwGetJoystickAxes(self, jid: I32, count: Option[*I32]) -> Option[*F32]`
+- `pub fun Api.glfwGetJoystickButtons(self, jid: I32, count: Option[*I32]) -> Option[*U8]`
+- `pub fun Api.glfwGetJoystickHats(self, jid: I32, count: Option[*I32]) -> Option[*U8]`
+- `pub fun Api.glfwGetJoystickName(self, jid: I32) -> Option[*U8]`
+- `pub fun Api.glfwGetJoystickGUID(self, jid: I32) -> Option[*U8]`
+- `pub fun Api.glfwSetJoystickUserPointer(self, jid: I32, pointer: Option[*ffi.CVoid])`
+- `pub fun Api.glfwGetJoystickUserPointer(self, jid: I32) -> Option[*ffi.CVoid]`
+- `pub fun Api.glfwJoystickIsGamepad(self, jid: I32) -> I32`
+- `pub fun Api.glfwSetJoystickCallback(self, callback: GLFWjoystickfun) -> GLFWjoystickfun`
+- `pub fun Api.glfwUpdateGamepadMappings(self, string: Option[*U8]) -> I32`
+- `pub fun Api.glfwGetGamepadName(self, jid: I32) -> Option[*U8]`
+- `pub fun Api.glfwGetGamepadState(self, jid: I32, state: Option[*GLFWgamepadstate]) -> I32`
+- `pub fun Api.glfwSetClipboardString(self, window: Option[*GLFWwindow], string: Option[*U8])`
+- `pub fun Api.glfwGetClipboardString(self, window: Option[*GLFWwindow]) -> Option[*U8]`
+- `pub fun Api.glfwGetTime(self) -> F64`
+- `pub fun Api.glfwSetTime(self, time: F64)`
+- `pub fun Api.glfwGetTimerValue(self) -> U64`
+- `pub fun Api.glfwGetTimerFrequency(self) -> U64`
+- `pub fun Api.glfwMakeContextCurrent(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwGetCurrentContext(self) -> Option[*GLFWwindow]`
+- `pub fun Api.glfwSwapBuffers(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwSwapInterval(self, interval: I32)`
+- `pub fun Api.glfwExtensionSupported(self, extension: Option[*U8]) -> I32`
+- `pub fun Api.glfwGetProcAddress(self, procname: Option[*U8]) -> GLFWglproc`
+- `pub fun Api.glfwVulkanSupported(self) -> I32`
+- `pub fun Api.glfwGetRequiredInstanceExtensions(self, count: Option[*U32]) -> Option[*Option[*U8]]`
+- `pub fun Api.glfwGetInstanceProcAddress(self, instance: Option[*ffi.CVoid], procname: Option[*U8]) -> GLFWvkproc`
+- `pub fun Api.glfwGetPhysicalDevicePresentationSupport(self, instance: Option[*ffi.CVoid], device: Option[*ffi.CVoid], queuefamily: U32) -> I32`
+- `pub fun Api.glfwCreateWindowSurface(self, instance: Option[*ffi.CVoid], window: Option[*GLFWwindow], allocator: Option[*ffi.CVoid], surface: Option[*ffi.CVoid]) -> ffi.CVoid`
+- `pub fun Api.glfwDefaultWindowHints(self)`
+- `pub fun Api.glfwWindowHint(self, hint: I32, value: I32)`
+- `pub fun Api.glfwWindowHintString(self, hint: I32, value: Option[*U8])`
+- `pub fun Api.glfwCreateWindow(self, width: I32, height: I32, title: Option[*U8], monitor: Option[*GLFWmonitor], share: Option[*GLFWwindow]) -> Option[*GLFWwindow]`
+- `pub fun Api.glfwDestroyWindow(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwWindowShouldClose(self, window: Option[*GLFWwindow]) -> I32`
+- `pub fun Api.glfwSetWindowShouldClose(self, window: Option[*GLFWwindow], value: I32)`
+- `pub fun Api.glfwGetWindowTitle(self, window: Option[*GLFWwindow]) -> Option[*U8]`
+- `pub fun Api.glfwSetWindowTitle(self, window: Option[*GLFWwindow], title: Option[*U8])`
+- `pub fun Api.glfwSetWindowIcon(self, window: Option[*GLFWwindow], count: I32, images: Option[*GLFWimage])`
+- `pub fun Api.glfwGetWindowPos(self, window: Option[*GLFWwindow], xpos: Option[*I32], ypos: Option[*I32])`
+- `pub fun Api.glfwSetWindowPos(self, window: Option[*GLFWwindow], xpos: I32, ypos: I32)`
+- `pub fun Api.glfwGetWindowSize(self, window: Option[*GLFWwindow], width: Option[*I32], height: Option[*I32])`
+- `pub fun Api.glfwSetWindowSizeLimits(self, window: Option[*GLFWwindow], minwidth: I32, minheight: I32, maxwidth: I32, maxheight: I32)`
+- `pub fun Api.glfwSetWindowAspectRatio(self, window: Option[*GLFWwindow], numer: I32, denom: I32)`
+- `pub fun Api.glfwSetWindowSize(self, window: Option[*GLFWwindow], width: I32, height: I32)`
+- `pub fun Api.glfwGetFramebufferSize(self, window: Option[*GLFWwindow], width: Option[*I32], height: Option[*I32])`
+- `pub fun Api.glfwGetWindowFrameSize(self, window: Option[*GLFWwindow], left: Option[*I32], top: Option[*I32], right: Option[*I32], bottom: Option[*I32])`
+- `pub fun Api.glfwGetWindowContentScale(self, window: Option[*GLFWwindow], xscale: Option[*F32], yscale: Option[*F32])`
+- `pub fun Api.glfwGetWindowOpacity(self, window: Option[*GLFWwindow]) -> F32`
+- `pub fun Api.glfwSetWindowOpacity(self, window: Option[*GLFWwindow], opacity: F32)`
+- `pub fun Api.glfwIconifyWindow(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwRestoreWindow(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwMaximizeWindow(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwShowWindow(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwHideWindow(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwFocusWindow(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwRequestWindowAttention(self, window: Option[*GLFWwindow])`
+- `pub fun Api.glfwGetWindowMonitor(self, window: Option[*GLFWwindow]) -> Option[*GLFWmonitor]`
+- `pub fun Api.glfwSetWindowMonitor(self, window: Option[*GLFWwindow], monitor: Option[*GLFWmonitor], xpos: I32, ypos: I32, width: I32, height: I32, refreshRate: I32)`
+- `pub fun Api.glfwGetWindowAttrib(self, window: Option[*GLFWwindow], attrib: I32) -> I32`
+- `pub fun Api.glfwSetWindowAttrib(self, window: Option[*GLFWwindow], attrib: I32, value: I32)`
+- `pub fun Api.glfwSetWindowUserPointer(self, window: Option[*GLFWwindow], pointer: Option[*ffi.CVoid])`
+- `pub fun Api.glfwGetWindowUserPointer(self, window: Option[*GLFWwindow]) -> Option[*ffi.CVoid]`
+- `pub fun Api.glfwSetWindowPosCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowposfun) -> GLFWwindowposfun`
+- `pub fun Api.glfwSetWindowSizeCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowsizefun) -> GLFWwindowsizefun`
+- `pub fun Api.glfwSetWindowCloseCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowclosefun) -> GLFWwindowclosefun`
+- `pub fun Api.glfwSetWindowRefreshCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowrefreshfun) -> GLFWwindowrefreshfun`
+- `pub fun Api.glfwSetWindowFocusCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowfocusfun) -> GLFWwindowfocusfun`
+- `pub fun Api.glfwSetWindowIconifyCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowiconifyfun) -> GLFWwindowiconifyfun`
+- `pub fun Api.glfwSetWindowMaximizeCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowmaximizefun) -> GLFWwindowmaximizefun`
+- `pub fun Api.glfwSetFramebufferSizeCallback(self, window: Option[*GLFWwindow], callback: GLFWframebuffersizefun) -> GLFWframebuffersizefun`
+- `pub fun Api.glfwSetWindowContentScaleCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun`
 - `pub const GLFW_VERSION_MAJOR: I32`
 - `pub const GLFW_VERSION_MINOR: I32`
 - `pub const GLFW_VERSION_REVISION: I32`
@@ -521,136 +591,66 @@ Idiomatic high-level Lin wrappers for GLFW 3.4 built on `bindgen`-generated `src
 - `pub alias GLFWdropfun = Option[ffi.CFunc[Func(Option[*GLFWwindow],I32,Option[*Option[*U8]])->Unit]]`
 - `pub alias GLFWmonitorfun = Option[ffi.CFunc[Func(Option[*GLFWmonitor],I32)->Unit]]`
 - `pub alias GLFWjoystickfun = Option[ffi.CFunc[Func(I32,I32)->Unit]]`
-- `pub struct Api { /* private fields */ }` — Dynamically loaded C API function pointer table.
-- `pub fun RequireSym(handle: dynload.DynHandle, name: String) -> Result[*ffi.CVoid,dynload.DynError]`
-- `pub fun LoadApi(overridePath: String) -> Result[^Api,LoadError]` — Loads the shared library (using cached default when `overridePath` is empty).
-- `pub fun LoadLibraryFrom(path: String) -> Result[Unit,LoadError]` — Explicitly loads the shared library from `path` and sets it as the default backend.
-- `pub fun IsAvailable() -> Bool` — Returns `true` if a usable shared library can be loaded on this machine.
-- `pub fun LoadedLibraryPath() -> String` — Returns the loaded library path, or `""` if not loaded yet.
-- `pub fun Api.Handle(self) -> *ffi.CVoid`
-- `pub fun Api.LibraryPath(self) -> String`
-- `pub fun Api.glfwInit(self) -> I32`
-- `pub fun Api.glfwTerminate(self)`
-- `pub fun Api.glfwInitHint(self, hint: I32, value: I32)`
-- `pub fun Api.glfwInitAllocator(self, allocator: Option[*GLFWallocator])`
-- `pub fun Api.glfwInitVulkanLoader(self, loader: Option[*ffi.CVoid])`
-- `pub fun Api.glfwGetVersion(self, major: Option[*I32], minor: Option[*I32], rev: Option[*I32])`
-- `pub fun Api.glfwGetVersionString(self) -> Option[*U8]`
-- `pub fun Api.glfwGetError(self, description: Option[*Option[*U8]]) -> I32`
-- `pub fun Api.glfwSetErrorCallback(self, callback: GLFWerrorfun) -> GLFWerrorfun`
-- `pub fun Api.glfwGetPlatform(self) -> I32`
-- `pub fun Api.glfwPlatformSupported(self, platform: I32) -> I32`
-- `pub fun Api.glfwGetMonitors(self, count: Option[*I32]) -> Option[*Option[*GLFWmonitor]]`
-- `pub fun Api.glfwGetPrimaryMonitor(self) -> Option[*GLFWmonitor]`
-- `pub fun Api.glfwGetMonitorPos(self, monitor: Option[*GLFWmonitor], xpos: Option[*I32], ypos: Option[*I32])`
-- `pub fun Api.glfwGetMonitorWorkarea(self, monitor: Option[*GLFWmonitor], xpos: Option[*I32], ypos: Option[*I32], width: Option[*I32], height: Option[*I32])`
-- `pub fun Api.glfwGetMonitorPhysicalSize(self, monitor: Option[*GLFWmonitor], widthMM: Option[*I32], heightMM: Option[*I32])`
-- `pub fun Api.glfwGetMonitorContentScale(self, monitor: Option[*GLFWmonitor], xscale: Option[*F32], yscale: Option[*F32])`
-- `pub fun Api.glfwGetMonitorName(self, monitor: Option[*GLFWmonitor]) -> Option[*U8]`
-- `pub fun Api.glfwSetMonitorUserPointer(self, monitor: Option[*GLFWmonitor], pointer: Option[*ffi.CVoid])`
-- `pub fun Api.glfwGetMonitorUserPointer(self, monitor: Option[*GLFWmonitor]) -> Option[*ffi.CVoid]`
-- `pub fun Api.glfwSetMonitorCallback(self, callback: GLFWmonitorfun) -> GLFWmonitorfun`
-- `pub fun Api.glfwGetVideoModes(self, monitor: Option[*GLFWmonitor], count: Option[*I32]) -> Option[*GLFWvidmode]`
-- `pub fun Api.glfwGetVideoMode(self, monitor: Option[*GLFWmonitor]) -> Option[*GLFWvidmode]`
-- `pub fun Api.glfwSetGamma(self, monitor: Option[*GLFWmonitor], gamma: F32)`
-- `pub fun Api.glfwGetGammaRamp(self, monitor: Option[*GLFWmonitor]) -> Option[*GLFWgammaramp]`
-- `pub fun Api.glfwSetGammaRamp(self, monitor: Option[*GLFWmonitor], ramp: Option[*GLFWgammaramp])`
-- `pub fun Api.glfwDefaultWindowHints(self)`
-- `pub fun Api.glfwWindowHint(self, hint: I32, value: I32)`
-- `pub fun Api.glfwWindowHintString(self, hint: I32, value: Option[*U8])`
-- `pub fun Api.glfwCreateWindow(self, width: I32, height: I32, title: Option[*U8], monitor: Option[*GLFWmonitor], share: Option[*GLFWwindow]) -> Option[*GLFWwindow]`
-- `pub fun Api.glfwDestroyWindow(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwWindowShouldClose(self, window: Option[*GLFWwindow]) -> I32`
-- `pub fun Api.glfwSetWindowShouldClose(self, window: Option[*GLFWwindow], value: I32)`
-- `pub fun Api.glfwGetWindowTitle(self, window: Option[*GLFWwindow]) -> Option[*U8]`
-- `pub fun Api.glfwSetWindowTitle(self, window: Option[*GLFWwindow], title: Option[*U8])`
-- `pub fun Api.glfwSetWindowIcon(self, window: Option[*GLFWwindow], count: I32, images: Option[*GLFWimage])`
-- `pub fun Api.glfwGetWindowPos(self, window: Option[*GLFWwindow], xpos: Option[*I32], ypos: Option[*I32])`
-- `pub fun Api.glfwSetWindowPos(self, window: Option[*GLFWwindow], xpos: I32, ypos: I32)`
-- `pub fun Api.glfwGetWindowSize(self, window: Option[*GLFWwindow], width: Option[*I32], height: Option[*I32])`
-- `pub fun Api.glfwSetWindowSizeLimits(self, window: Option[*GLFWwindow], minwidth: I32, minheight: I32, maxwidth: I32, maxheight: I32)`
-- `pub fun Api.glfwSetWindowAspectRatio(self, window: Option[*GLFWwindow], numer: I32, denom: I32)`
-- `pub fun Api.glfwSetWindowSize(self, window: Option[*GLFWwindow], width: I32, height: I32)`
-- `pub fun Api.glfwGetFramebufferSize(self, window: Option[*GLFWwindow], width: Option[*I32], height: Option[*I32])`
-- `pub fun Api.glfwGetWindowFrameSize(self, window: Option[*GLFWwindow], left: Option[*I32], top: Option[*I32], right: Option[*I32], bottom: Option[*I32])`
-- `pub fun Api.glfwGetWindowContentScale(self, window: Option[*GLFWwindow], xscale: Option[*F32], yscale: Option[*F32])`
-- `pub fun Api.glfwGetWindowOpacity(self, window: Option[*GLFWwindow]) -> F32`
-- `pub fun Api.glfwSetWindowOpacity(self, window: Option[*GLFWwindow], opacity: F32)`
-- `pub fun Api.glfwIconifyWindow(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwRestoreWindow(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwMaximizeWindow(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwShowWindow(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwHideWindow(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwFocusWindow(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwRequestWindowAttention(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwGetWindowMonitor(self, window: Option[*GLFWwindow]) -> Option[*GLFWmonitor]`
-- `pub fun Api.glfwSetWindowMonitor(self, window: Option[*GLFWwindow], monitor: Option[*GLFWmonitor], xpos: I32, ypos: I32, width: I32, height: I32, refreshRate: I32)`
-- `pub fun Api.glfwGetWindowAttrib(self, window: Option[*GLFWwindow], attrib: I32) -> I32`
-- `pub fun Api.glfwSetWindowAttrib(self, window: Option[*GLFWwindow], attrib: I32, value: I32)`
-- `pub fun Api.glfwSetWindowUserPointer(self, window: Option[*GLFWwindow], pointer: Option[*ffi.CVoid])`
-- `pub fun Api.glfwGetWindowUserPointer(self, window: Option[*GLFWwindow]) -> Option[*ffi.CVoid]`
-- `pub fun Api.glfwSetWindowPosCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowposfun) -> GLFWwindowposfun`
-- `pub fun Api.glfwSetWindowSizeCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowsizefun) -> GLFWwindowsizefun`
-- `pub fun Api.glfwSetWindowCloseCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowclosefun) -> GLFWwindowclosefun`
-- `pub fun Api.glfwSetWindowRefreshCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowrefreshfun) -> GLFWwindowrefreshfun`
-- `pub fun Api.glfwSetWindowFocusCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowfocusfun) -> GLFWwindowfocusfun`
-- `pub fun Api.glfwSetWindowIconifyCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowiconifyfun) -> GLFWwindowiconifyfun`
-- `pub fun Api.glfwSetWindowMaximizeCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowmaximizefun) -> GLFWwindowmaximizefun`
-- `pub fun Api.glfwSetFramebufferSizeCallback(self, window: Option[*GLFWwindow], callback: GLFWframebuffersizefun) -> GLFWframebuffersizefun`
-- `pub fun Api.glfwSetWindowContentScaleCallback(self, window: Option[*GLFWwindow], callback: GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun`
-- `pub fun Api.glfwPollEvents(self)`
-- `pub fun Api.glfwWaitEvents(self)`
-- `pub fun Api.glfwWaitEventsTimeout(self, timeout: F64)`
-- `pub fun Api.glfwPostEmptyEvent(self)`
-- `pub fun Api.glfwGetInputMode(self, window: Option[*GLFWwindow], mode: I32) -> I32`
-- `pub fun Api.glfwSetInputMode(self, window: Option[*GLFWwindow], mode: I32, value: I32)`
-- `pub fun Api.glfwRawMouseMotionSupported(self) -> I32`
-- `pub fun Api.glfwGetKeyName(self, key: I32, scancode: I32) -> Option[*U8]`
-- `pub fun Api.glfwGetKeyScancode(self, key: I32) -> I32`
-- `pub fun Api.glfwGetKey(self, window: Option[*GLFWwindow], key: I32) -> I32`
-- `pub fun Api.glfwGetMouseButton(self, window: Option[*GLFWwindow], button: I32) -> I32`
-- `pub fun Api.glfwGetCursorPos(self, window: Option[*GLFWwindow], xpos: Option[*F64], ypos: Option[*F64])`
-- `pub fun Api.glfwSetCursorPos(self, window: Option[*GLFWwindow], xpos: F64, ypos: F64)`
-- `pub fun Api.glfwCreateCursor(self, image: Option[*GLFWimage], xhot: I32, yhot: I32) -> Option[*GLFWcursor]`
-- `pub fun Api.glfwCreateStandardCursor(self, shape: I32) -> Option[*GLFWcursor]`
-- `pub fun Api.glfwDestroyCursor(self, cursor: Option[*GLFWcursor])`
-- `pub fun Api.glfwSetCursor(self, window: Option[*GLFWwindow], cursor: Option[*GLFWcursor])`
-- `pub fun Api.glfwSetKeyCallback(self, window: Option[*GLFWwindow], callback: GLFWkeyfun) -> GLFWkeyfun`
-- `pub fun Api.glfwSetCharCallback(self, window: Option[*GLFWwindow], callback: GLFWcharfun) -> GLFWcharfun`
-- `pub fun Api.glfwSetCharModsCallback(self, window: Option[*GLFWwindow], callback: GLFWcharmodsfun) -> GLFWcharmodsfun`
-- `pub fun Api.glfwSetMouseButtonCallback(self, window: Option[*GLFWwindow], callback: GLFWmousebuttonfun) -> GLFWmousebuttonfun`
-- `pub fun Api.glfwSetCursorPosCallback(self, window: Option[*GLFWwindow], callback: GLFWcursorposfun) -> GLFWcursorposfun`
-- `pub fun Api.glfwSetCursorEnterCallback(self, window: Option[*GLFWwindow], callback: GLFWcursorenterfun) -> GLFWcursorenterfun`
-- `pub fun Api.glfwSetScrollCallback(self, window: Option[*GLFWwindow], callback: GLFWscrollfun) -> GLFWscrollfun`
-- `pub fun Api.glfwSetDropCallback(self, window: Option[*GLFWwindow], callback: GLFWdropfun) -> GLFWdropfun`
-- `pub fun Api.glfwJoystickPresent(self, jid: I32) -> I32`
-- `pub fun Api.glfwGetJoystickAxes(self, jid: I32, count: Option[*I32]) -> Option[*F32]`
-- `pub fun Api.glfwGetJoystickButtons(self, jid: I32, count: Option[*I32]) -> Option[*U8]`
-- `pub fun Api.glfwGetJoystickHats(self, jid: I32, count: Option[*I32]) -> Option[*U8]`
-- `pub fun Api.glfwGetJoystickName(self, jid: I32) -> Option[*U8]`
-- `pub fun Api.glfwGetJoystickGUID(self, jid: I32) -> Option[*U8]`
-- `pub fun Api.glfwSetJoystickUserPointer(self, jid: I32, pointer: Option[*ffi.CVoid])`
-- `pub fun Api.glfwGetJoystickUserPointer(self, jid: I32) -> Option[*ffi.CVoid]`
-- `pub fun Api.glfwJoystickIsGamepad(self, jid: I32) -> I32`
-- `pub fun Api.glfwSetJoystickCallback(self, callback: GLFWjoystickfun) -> GLFWjoystickfun`
-- `pub fun Api.glfwUpdateGamepadMappings(self, string: Option[*U8]) -> I32`
-- `pub fun Api.glfwGetGamepadName(self, jid: I32) -> Option[*U8]`
-- `pub fun Api.glfwGetGamepadState(self, jid: I32, state: Option[*GLFWgamepadstate]) -> I32`
-- `pub fun Api.glfwSetClipboardString(self, window: Option[*GLFWwindow], string: Option[*U8])`
-- `pub fun Api.glfwGetClipboardString(self, window: Option[*GLFWwindow]) -> Option[*U8]`
-- `pub fun Api.glfwGetTime(self) -> F64`
-- `pub fun Api.glfwSetTime(self, time: F64)`
-- `pub fun Api.glfwGetTimerValue(self) -> U64`
-- `pub fun Api.glfwGetTimerFrequency(self) -> U64`
-- `pub fun Api.glfwMakeContextCurrent(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwGetCurrentContext(self) -> Option[*GLFWwindow]`
-- `pub fun Api.glfwSwapBuffers(self, window: Option[*GLFWwindow])`
-- `pub fun Api.glfwSwapInterval(self, interval: I32)`
-- `pub fun Api.glfwExtensionSupported(self, extension: Option[*U8]) -> I32`
-- `pub fun Api.glfwGetProcAddress(self, procname: Option[*U8]) -> GLFWglproc`
-- `pub fun Api.glfwVulkanSupported(self) -> I32`
-- `pub fun Api.glfwGetRequiredInstanceExtensions(self, count: Option[*U32]) -> Option[*Option[*U8]]`
-- `pub fun Api.glfwGetInstanceProcAddress(self, instance: Option[*ffi.CVoid], procname: Option[*U8]) -> GLFWvkproc`
-- `pub fun Api.glfwGetPhysicalDevicePresentationSupport(self, instance: Option[*ffi.CVoid], device: Option[*ffi.CVoid], queuefamily: U32) -> I32`
-- `pub fun Api.glfwCreateWindowSurface(self, instance: Option[*ffi.CVoid], window: Option[*GLFWwindow], allocator: Option[*ffi.CVoid], surface: Option[*ffi.CVoid]) -> ffi.CVoid`
+- `pub struct Size2i { pub width: I32 pub height: I32 }` — 2D integer size (width, height).
+- `pub struct Pos2i { pub x: I32 pub y: I32 }` — 2D integer position (x, y).
+- `pub struct Pos2f { pub x: F64 pub y: F64 }` — 2D floating-point cursor position (x, y).
+- `pub struct Scale2f { pub x: F32 pub y: F32 }` — 2D floating-point content scale (x, y).
+- `pub struct MonitorWorkarea { pub x: I32 pub y: I32 pub width: I32 pub height: I32 }` — Monitor workarea rectangle in screen coordinates.
+- `pub struct VersionInfo { pub major: I32 pub minor: I32 pub rev: I32 }` — Runtime GLFW semantic version (`major.minor.revision`).
+- `pub fun VersionInfo.ToString(self) -> String` — Formats the version as `"major.minor.rev"`.
+- `pub struct VideoMode { pub width: I32 pub height: I32 pub redBits: I32 pub greenBits: I32 pub blueBits: I32 pub refreshRate: I32 }` — High-level copy of a monitor's `GLFWvidmode`.
+- `pub fun VideoMode.FromRaw(raw: GLFWvidmode) -> VideoMode` — Copies fields from a raw `GLFWvidmode`.
+- `pub fun VideoMode.ColorBits(self) -> I32` — Returns total color bit depth (`redBits + greenBits + blueBits`).
+- `pub fun VideoMode.ToString(self) -> String` — Formats the video mode as `"1920x1080@60Hz (24bpp)"`.
+- `pub struct WindowHints { pub resizable: Bool pub visible: Bool pub decorated: Bool pub focused: Bool pub floating: Bool pub maximized: Bool pub transparentFramebuffer: Bool pub scaleToMonitor: Bool pub samples: I32 pub clientApi: I32 pub contextVersionMajor: I32 pub contextVersionMinor: I32 pub openglProfile: I32 pub openglForwardCompat: Bool }` — Declarative window creation hints applied via `Glfw.ApplyWindowHints` or `Glfw.CreateWindowWithHints`.
+- `pub fun WindowHints.Default() -> WindowHints` — Returns default GLFW window hints (resizable, visible, decorated, OpenGL client API).
+- `pub fun WindowHints.NoApi() -> WindowHints` — Returns hints configured for headless / Vulkan / WebGPU (`GLFW_NO_API`) windows.
+- `pub fun WindowHints.OpenGLCore(major: I32, minor: I32) -> WindowHints` — Returns hints configured for an OpenGL Core Profile context (`major.minor`, forward-compatible).
+- `pub struct Window { /* private fields */ }` — Managed GLFW window handle. Destroy with `defer win.Destroy()`.
+- `pub fun Window.IsValid(self) -> Bool` — Returns `true` if the window has not been destroyed.
+- `pub fun Window.Raw(self) -> Option[*GLFWwindow]` — Returns the underlying `GLFWwindow*` pointer.
+- `pub fun Window.ShouldClose(self) -> Bool` — Returns `true` if the user or OS has requested the window to close.
+- `pub fun Window.SetShouldClose(self, value: Bool)` — Sets the window's close flag.
+- `pub fun Window.SetTitle(self, title: String)` — Updates the UTF-8 window title.
+- `pub fun Window.GetSize(self) -> Size2i` — Returns the window size in screen coordinates.
+- `pub fun Window.SetSize(self, width: I32, height: I32)` — Resizes the window to `width x height` in screen coordinates.
+- `pub fun Window.GetFramebufferSize(self) -> Size2i` — Returns the framebuffer size in pixels (accounts for HiDPI scaling).
+- `pub fun Window.GetPos(self) -> Pos2i` — Returns the window position in screen coordinates.
+- `pub fun Window.SetPos(self, x: I32, y: I32)` — Moves the window to `(x, y)` in screen coordinates.
+- `pub fun Window.GetContentScale(self) -> Scale2f` — Returns the content scale (DPI ratio) of the window.
+- `pub fun Window.GetAttrib(self, attrib: I32) -> I32` — Queries a window attribute (`GLFW_FOCUSED`, `GLFW_VISIBLE`, `GLFW_RESIZABLE`, etc.).
+- `pub fun Window.SetAttrib(self, attrib: I32, value: I32)` — Updates a mutable window attribute (`GLFW_DECORATED`, `GLFW_RESIZABLE`, `GLFW_FLOATING`, etc.).
+- `pub fun Window.Show(self)` — Shows a hidden window.
+- `pub fun Window.Hide(self)` — Hides the window.
+- `pub fun Window.Focus(self)` — Brings the window to front and gives it input focus.
+- `pub fun Window.Iconify(self)` — Minimizes (iconifies) the window.
+- `pub fun Window.Restore(self)` — Restores a minimized or maximized window.
+- `pub fun Window.Maximize(self)` — Maximizes the window.
+- `pub fun Window.MakeContextCurrent(self)` — Makes the OpenGL / OpenGL ES context of this window current on the calling thread.
+- `pub fun Window.SwapBuffers(self)` — Swaps the front and back buffers of this window.
+- `pub fun Window.GetKey(self, key: I32) -> I32` — Returns the last reported state of a keyboard key (`GLFW_PRESS` or `GLFW_RELEASE`).
+- `pub fun Window.GetMouseButton(self, button: I32) -> I32` — Returns the last reported state of a mouse button (`GLFW_PRESS` or `GLFW_RELEASE`).
+- `pub fun Window.GetCursorPos(self) -> Pos2f` — Returns the cursor position relative to the content area of the window.
+- `pub fun Window.SetCursorPos(self, x: F64, y: F64)` — Sets the cursor position relative to the content area of the window.
+- `pub fun Window.SetInputMode(self, mode: I32, value: I32)` — Sets an input mode (e.g. `GLFW_CURSOR`, `GLFW_STICKY_KEYS`, `GLFW_RAW_MOUSE_MOTION`).
+- `pub fun Window.GetInputMode(self, mode: I32) -> I32` — Returns the current value of an input mode.
+- `pub fun Window.GetClipboardString(self) -> String` — Reads the system clipboard as a UTF-8 `String` (returns `""` if empty or unavailable).
+- `pub fun Window.SetClipboardString(self, text: String)` — Writes a UTF-8 `String` to the system clipboard.
+- `pub fun Window.SetKeyCallback(self, cb: GLFWkeyfun) -> GLFWkeyfun` — Registers a raw keyboard callback on this window.
+- `pub fun Window.SetCharCallback(self, cb: GLFWcharfun) -> GLFWcharfun` — Registers a raw Unicode character input callback on this window.
+- `pub fun Window.SetMouseButtonCallback(self, cb: GLFWmousebuttonfun) -> GLFWmousebuttonfun` — Registers a raw mouse button callback on this window.
+- `pub fun Window.SetCursorPosCallback(self, cb: GLFWcursorposfun) -> GLFWcursorposfun` — Registers a raw cursor position callback on this window.
+- `pub fun Window.SetCursorEnterCallback(self, cb: GLFWcursorenterfun) -> GLFWcursorenterfun` — Registers a raw cursor enter/leave callback on this window.
+- `pub fun Window.SetScrollCallback(self, cb: GLFWscrollfun) -> GLFWscrollfun` — Registers a raw scroll wheel callback on this window.
+- `pub fun Window.SetWindowPosCallback(self, cb: GLFWwindowposfun) -> GLFWwindowposfun` — Registers a raw window position callback on this window.
+- `pub fun Window.SetWindowSizeCallback(self, cb: GLFWwindowsizefun) -> GLFWwindowsizefun` — Registers a raw window size callback on this window.
+- `pub fun Window.SetWindowCloseCallback(self, cb: GLFWwindowclosefun) -> GLFWwindowclosefun` — Registers a raw window close callback on this window.
+- `pub fun Window.SetWindowRefreshCallback(self, cb: GLFWwindowrefreshfun) -> GLFWwindowrefreshfun` — Registers a raw window refresh callback on this window.
+- `pub fun Window.SetWindowFocusCallback(self, cb: GLFWwindowfocusfun) -> GLFWwindowfocusfun` — Registers a raw window focus callback on this window.
+- `pub fun Window.SetWindowIconifyCallback(self, cb: GLFWwindowiconifyfun) -> GLFWwindowiconifyfun` — Registers a raw window iconify callback on this window.
+- `pub fun Window.SetWindowMaximizeCallback(self, cb: GLFWwindowmaximizefun) -> GLFWwindowmaximizefun` — Registers a raw window maximize callback on this window.
+- `pub fun Window.SetFramebufferSizeCallback(self, cb: GLFWframebuffersizefun) -> GLFWframebuffersizefun` — Registers a raw framebuffer size callback on this window.
+- `pub fun Window.SetWindowContentScaleCallback(self, cb: GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun` — Registers a raw window content scale callback on this window.
+- `pub fun Window.EnableEventQueue(self) -> Result[^EventQueue,GlfwError]` — Installs C callback trampolines on this window and returns a managed `^EventQueue`
+- `pub fun Window.Destroy(self)` — Destroys the window and releases any attached callback `GcHandle`. Safe to call multiple times.
 

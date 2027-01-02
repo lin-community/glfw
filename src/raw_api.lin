@@ -1,0 +1,393 @@
+//! Dynamically loaded GLFW 3.4 C API function pointer table and symbol resolver.
+
+import core.ffi
+import dynload
+
+/// Dynamically loaded C API function pointer table.
+pub struct Api {
+	handle: *ffi.CVoid
+	path: String
+	glfwInit: ffi.CFunc[() -> I32]
+	glfwTerminate: ffi.CFunc[() -> Unit]
+	glfwInitHint: ffi.CFunc[(I32, I32) -> Unit]
+	glfwInitAllocator: ffi.CFunc[(?*GLFWallocator) -> Unit]
+	glfwInitVulkanLoader: ffi.CFunc[(?*ffi.CVoid) -> Unit]
+	glfwGetVersion: ffi.CFunc[(?*I32, ?*I32, ?*I32) -> Unit]
+	glfwGetVersionString: ffi.CFunc[() -> ?*U8]
+	glfwGetError: ffi.CFunc[(?*?*U8) -> I32]
+	glfwSetErrorCallback: ffi.CFunc[(GLFWerrorfun) -> GLFWerrorfun]
+	glfwGetPlatform: ffi.CFunc[() -> I32]
+	glfwPlatformSupported: ffi.CFunc[(I32) -> I32]
+	glfwGetMonitors: ffi.CFunc[(?*I32) -> ?*?*GLFWmonitor]
+	glfwGetPrimaryMonitor: ffi.CFunc[() -> ?*GLFWmonitor]
+	glfwGetMonitorPos: ffi.CFunc[(?*GLFWmonitor, ?*I32, ?*I32) -> Unit]
+	glfwGetMonitorWorkarea: ffi.CFunc[(?*GLFWmonitor, ?*I32, ?*I32, ?*I32, ?*I32) -> Unit]
+	glfwGetMonitorPhysicalSize: ffi.CFunc[(?*GLFWmonitor, ?*I32, ?*I32) -> Unit]
+	glfwGetMonitorContentScale: ffi.CFunc[(?*GLFWmonitor, ?*F32, ?*F32) -> Unit]
+	glfwGetMonitorName: ffi.CFunc[(?*GLFWmonitor) -> ?*U8]
+	glfwSetMonitorUserPointer: ffi.CFunc[(?*GLFWmonitor, ?*ffi.CVoid) -> Unit]
+	glfwGetMonitorUserPointer: ffi.CFunc[(?*GLFWmonitor) -> ?*ffi.CVoid]
+	glfwSetMonitorCallback: ffi.CFunc[(GLFWmonitorfun) -> GLFWmonitorfun]
+	glfwGetVideoModes: ffi.CFunc[(?*GLFWmonitor, ?*I32) -> ?*GLFWvidmode]
+	glfwGetVideoMode: ffi.CFunc[(?*GLFWmonitor) -> ?*GLFWvidmode]
+	glfwSetGamma: ffi.CFunc[(?*GLFWmonitor, F32) -> Unit]
+	glfwGetGammaRamp: ffi.CFunc[(?*GLFWmonitor) -> ?*GLFWgammaramp]
+	glfwSetGammaRamp: ffi.CFunc[(?*GLFWmonitor, ?*GLFWgammaramp) -> Unit]
+	glfwDefaultWindowHints: ffi.CFunc[() -> Unit]
+	glfwWindowHint: ffi.CFunc[(I32, I32) -> Unit]
+	glfwWindowHintString: ffi.CFunc[(I32, ?*U8) -> Unit]
+	glfwCreateWindow: ffi.CFunc[(I32, I32, ?*U8, ?*GLFWmonitor, ?*GLFWwindow) -> ?*GLFWwindow]
+	glfwDestroyWindow: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwWindowShouldClose: ffi.CFunc[(?*GLFWwindow) -> I32]
+	glfwSetWindowShouldClose: ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+	glfwGetWindowTitle: ffi.CFunc[(?*GLFWwindow) -> ?*U8]
+	glfwSetWindowTitle: ffi.CFunc[(?*GLFWwindow, ?*U8) -> Unit]
+	glfwSetWindowIcon: ffi.CFunc[(?*GLFWwindow, I32, ?*GLFWimage) -> Unit]
+	glfwGetWindowPos: ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32) -> Unit]
+	glfwSetWindowPos: ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+	glfwGetWindowSize: ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32) -> Unit]
+	glfwSetWindowSizeLimits: ffi.CFunc[(?*GLFWwindow, I32, I32, I32, I32) -> Unit]
+	glfwSetWindowAspectRatio: ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+	glfwSetWindowSize: ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+	glfwGetFramebufferSize: ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32) -> Unit]
+	glfwGetWindowFrameSize: ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32, ?*I32, ?*I32) -> Unit]
+	glfwGetWindowContentScale: ffi.CFunc[(?*GLFWwindow, ?*F32, ?*F32) -> Unit]
+	glfwGetWindowOpacity: ffi.CFunc[(?*GLFWwindow) -> F32]
+	glfwSetWindowOpacity: ffi.CFunc[(?*GLFWwindow, F32) -> Unit]
+	glfwIconifyWindow: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwRestoreWindow: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwMaximizeWindow: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwShowWindow: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwHideWindow: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwFocusWindow: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwRequestWindowAttention: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwGetWindowMonitor: ffi.CFunc[(?*GLFWwindow) -> ?*GLFWmonitor]
+	glfwSetWindowMonitor: ffi.CFunc[(?*GLFWwindow, ?*GLFWmonitor, I32, I32, I32, I32, I32) -> Unit]
+	glfwGetWindowAttrib: ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+	glfwSetWindowAttrib: ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+	glfwSetWindowUserPointer: ffi.CFunc[(?*GLFWwindow, ?*ffi.CVoid) -> Unit]
+	glfwGetWindowUserPointer: ffi.CFunc[(?*GLFWwindow) -> ?*ffi.CVoid]
+	glfwSetWindowPosCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowposfun) -> GLFWwindowposfun]
+	glfwSetWindowSizeCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowsizefun) -> GLFWwindowsizefun]
+	glfwSetWindowCloseCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowclosefun) -> GLFWwindowclosefun]
+	glfwSetWindowRefreshCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowrefreshfun) -> GLFWwindowrefreshfun]
+	glfwSetWindowFocusCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowfocusfun) -> GLFWwindowfocusfun]
+	glfwSetWindowIconifyCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowiconifyfun) -> GLFWwindowiconifyfun]
+	glfwSetWindowMaximizeCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowmaximizefun) -> GLFWwindowmaximizefun]
+	glfwSetFramebufferSizeCallback: ffi.CFunc[(?*GLFWwindow, GLFWframebuffersizefun) -> GLFWframebuffersizefun]
+	glfwSetWindowContentScaleCallback: ffi.CFunc[(?*GLFWwindow, GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun]
+	glfwPollEvents: ffi.CFunc[() -> Unit]
+	glfwWaitEvents: ffi.CFunc[() -> Unit]
+	glfwWaitEventsTimeout: ffi.CFunc[(F64) -> Unit]
+	glfwPostEmptyEvent: ffi.CFunc[() -> Unit]
+	glfwGetInputMode: ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+	glfwSetInputMode: ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+	glfwRawMouseMotionSupported: ffi.CFunc[() -> I32]
+	glfwGetKeyName: ffi.CFunc[(I32, I32) -> ?*U8]
+	glfwGetKeyScancode: ffi.CFunc[(I32) -> I32]
+	glfwGetKey: ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+	glfwGetMouseButton: ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+	glfwGetCursorPos: ffi.CFunc[(?*GLFWwindow, ?*F64, ?*F64) -> Unit]
+	glfwSetCursorPos: ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
+	glfwCreateCursor: ffi.CFunc[(?*GLFWimage, I32, I32) -> ?*GLFWcursor]
+	glfwCreateStandardCursor: ffi.CFunc[(I32) -> ?*GLFWcursor]
+	glfwDestroyCursor: ffi.CFunc[(?*GLFWcursor) -> Unit]
+	glfwSetCursor: ffi.CFunc[(?*GLFWwindow, ?*GLFWcursor) -> Unit]
+	glfwSetKeyCallback: ffi.CFunc[(?*GLFWwindow, GLFWkeyfun) -> GLFWkeyfun]
+	glfwSetCharCallback: ffi.CFunc[(?*GLFWwindow, GLFWcharfun) -> GLFWcharfun]
+	glfwSetCharModsCallback: ffi.CFunc[(?*GLFWwindow, GLFWcharmodsfun) -> GLFWcharmodsfun]
+	glfwSetMouseButtonCallback: ffi.CFunc[(?*GLFWwindow, GLFWmousebuttonfun) -> GLFWmousebuttonfun]
+	glfwSetCursorPosCallback: ffi.CFunc[(?*GLFWwindow, GLFWcursorposfun) -> GLFWcursorposfun]
+	glfwSetCursorEnterCallback: ffi.CFunc[(?*GLFWwindow, GLFWcursorenterfun) -> GLFWcursorenterfun]
+	glfwSetScrollCallback: ffi.CFunc[(?*GLFWwindow, GLFWscrollfun) -> GLFWscrollfun]
+	glfwSetDropCallback: ffi.CFunc[(?*GLFWwindow, GLFWdropfun) -> GLFWdropfun]
+	glfwJoystickPresent: ffi.CFunc[(I32) -> I32]
+	glfwGetJoystickAxes: ffi.CFunc[(I32, ?*I32) -> ?*F32]
+	glfwGetJoystickButtons: ffi.CFunc[(I32, ?*I32) -> ?*U8]
+	glfwGetJoystickHats: ffi.CFunc[(I32, ?*I32) -> ?*U8]
+	glfwGetJoystickName: ffi.CFunc[(I32) -> ?*U8]
+	glfwGetJoystickGUID: ffi.CFunc[(I32) -> ?*U8]
+	glfwSetJoystickUserPointer: ffi.CFunc[(I32, ?*ffi.CVoid) -> Unit]
+	glfwGetJoystickUserPointer: ffi.CFunc[(I32) -> ?*ffi.CVoid]
+	glfwJoystickIsGamepad: ffi.CFunc[(I32) -> I32]
+	glfwSetJoystickCallback: ffi.CFunc[(GLFWjoystickfun) -> GLFWjoystickfun]
+	glfwUpdateGamepadMappings: ffi.CFunc[(?*U8) -> I32]
+	glfwGetGamepadName: ffi.CFunc[(I32) -> ?*U8]
+	glfwGetGamepadState: ffi.CFunc[(I32, ?*GLFWgamepadstate) -> I32]
+	glfwSetClipboardString: ffi.CFunc[(?*GLFWwindow, ?*U8) -> Unit]
+	glfwGetClipboardString: ffi.CFunc[(?*GLFWwindow) -> ?*U8]
+	glfwGetTime: ffi.CFunc[() -> F64]
+	glfwSetTime: ffi.CFunc[(F64) -> Unit]
+	glfwGetTimerValue: ffi.CFunc[() -> U64]
+	glfwGetTimerFrequency: ffi.CFunc[() -> U64]
+	glfwMakeContextCurrent: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwGetCurrentContext: ffi.CFunc[() -> ?*GLFWwindow]
+	glfwSwapBuffers: ffi.CFunc[(?*GLFWwindow) -> Unit]
+	glfwSwapInterval: ffi.CFunc[(I32) -> Unit]
+	glfwExtensionSupported: ffi.CFunc[(?*U8) -> I32]
+	glfwGetProcAddress: ffi.CFunc[(?*U8) -> GLFWglproc]
+	glfwVulkanSupported: ffi.CFunc[() -> I32]
+	glfwGetRequiredInstanceExtensions: ffi.CFunc[(?*U32) -> ?*?*U8]
+	glfwGetInstanceProcAddress: ffi.CFunc[(?*ffi.CVoid, ?*U8) -> GLFWvkproc]
+	glfwGetPhysicalDevicePresentationSupport: ffi.CFunc[(?*ffi.CVoid, ?*ffi.CVoid, U32) -> I32]
+	glfwCreateWindowSurface: ffi.CFunc[(?*ffi.CVoid, ?*GLFWwindow, ?*ffi.CVoid, ?*ffi.CVoid) -> ffi.CVoid]
+}
+
+fun LoadApiFromHandle(handle: dynload.DynHandle, path: String) -> ^Api ! dynload.DynError {
+	let rawHandle = match handle.Raw() {
+		.Some(p) => p
+		.None => return .Err(dynload.DynError.New(.Closed, "dynamic library handle is closed"))
+	}
+	let p0 = try RequireSym(handle, "glfwInit")
+	let p1 = try RequireSym(handle, "glfwTerminate")
+	let p2 = try RequireSym(handle, "glfwInitHint")
+	let p3 = try RequireSym(handle, "glfwInitAllocator")
+	let p4 = try RequireSym(handle, "glfwInitVulkanLoader")
+	let p5 = try RequireSym(handle, "glfwGetVersion")
+	let p6 = try RequireSym(handle, "glfwGetVersionString")
+	let p7 = try RequireSym(handle, "glfwGetError")
+	let p8 = try RequireSym(handle, "glfwSetErrorCallback")
+	let p9 = try RequireSym(handle, "glfwGetPlatform")
+	let p10 = try RequireSym(handle, "glfwPlatformSupported")
+	let p11 = try RequireSym(handle, "glfwGetMonitors")
+	let p12 = try RequireSym(handle, "glfwGetPrimaryMonitor")
+	let p13 = try RequireSym(handle, "glfwGetMonitorPos")
+	let p14 = try RequireSym(handle, "glfwGetMonitorWorkarea")
+	let p15 = try RequireSym(handle, "glfwGetMonitorPhysicalSize")
+	let p16 = try RequireSym(handle, "glfwGetMonitorContentScale")
+	let p17 = try RequireSym(handle, "glfwGetMonitorName")
+	let p18 = try RequireSym(handle, "glfwSetMonitorUserPointer")
+	let p19 = try RequireSym(handle, "glfwGetMonitorUserPointer")
+	let p20 = try RequireSym(handle, "glfwSetMonitorCallback")
+	let p21 = try RequireSym(handle, "glfwGetVideoModes")
+	let p22 = try RequireSym(handle, "glfwGetVideoMode")
+	let p23 = try RequireSym(handle, "glfwSetGamma")
+	let p24 = try RequireSym(handle, "glfwGetGammaRamp")
+	let p25 = try RequireSym(handle, "glfwSetGammaRamp")
+	let p26 = try RequireSym(handle, "glfwDefaultWindowHints")
+	let p27 = try RequireSym(handle, "glfwWindowHint")
+	let p28 = try RequireSym(handle, "glfwWindowHintString")
+	let p29 = try RequireSym(handle, "glfwCreateWindow")
+	let p30 = try RequireSym(handle, "glfwDestroyWindow")
+	let p31 = try RequireSym(handle, "glfwWindowShouldClose")
+	let p32 = try RequireSym(handle, "glfwSetWindowShouldClose")
+	let p33 = try RequireSym(handle, "glfwGetWindowTitle")
+	let p34 = try RequireSym(handle, "glfwSetWindowTitle")
+	let p35 = try RequireSym(handle, "glfwSetWindowIcon")
+	let p36 = try RequireSym(handle, "glfwGetWindowPos")
+	let p37 = try RequireSym(handle, "glfwSetWindowPos")
+	let p38 = try RequireSym(handle, "glfwGetWindowSize")
+	let p39 = try RequireSym(handle, "glfwSetWindowSizeLimits")
+	let p40 = try RequireSym(handle, "glfwSetWindowAspectRatio")
+	let p41 = try RequireSym(handle, "glfwSetWindowSize")
+	let p42 = try RequireSym(handle, "glfwGetFramebufferSize")
+	let p43 = try RequireSym(handle, "glfwGetWindowFrameSize")
+	let p44 = try RequireSym(handle, "glfwGetWindowContentScale")
+	let p45 = try RequireSym(handle, "glfwGetWindowOpacity")
+	let p46 = try RequireSym(handle, "glfwSetWindowOpacity")
+	let p47 = try RequireSym(handle, "glfwIconifyWindow")
+	let p48 = try RequireSym(handle, "glfwRestoreWindow")
+	let p49 = try RequireSym(handle, "glfwMaximizeWindow")
+	let p50 = try RequireSym(handle, "glfwShowWindow")
+	let p51 = try RequireSym(handle, "glfwHideWindow")
+	let p52 = try RequireSym(handle, "glfwFocusWindow")
+	let p53 = try RequireSym(handle, "glfwRequestWindowAttention")
+	let p54 = try RequireSym(handle, "glfwGetWindowMonitor")
+	let p55 = try RequireSym(handle, "glfwSetWindowMonitor")
+	let p56 = try RequireSym(handle, "glfwGetWindowAttrib")
+	let p57 = try RequireSym(handle, "glfwSetWindowAttrib")
+	let p58 = try RequireSym(handle, "glfwSetWindowUserPointer")
+	let p59 = try RequireSym(handle, "glfwGetWindowUserPointer")
+	let p60 = try RequireSym(handle, "glfwSetWindowPosCallback")
+	let p61 = try RequireSym(handle, "glfwSetWindowSizeCallback")
+	let p62 = try RequireSym(handle, "glfwSetWindowCloseCallback")
+	let p63 = try RequireSym(handle, "glfwSetWindowRefreshCallback")
+	let p64 = try RequireSym(handle, "glfwSetWindowFocusCallback")
+	let p65 = try RequireSym(handle, "glfwSetWindowIconifyCallback")
+	let p66 = try RequireSym(handle, "glfwSetWindowMaximizeCallback")
+	let p67 = try RequireSym(handle, "glfwSetFramebufferSizeCallback")
+	let p68 = try RequireSym(handle, "glfwSetWindowContentScaleCallback")
+	let p69 = try RequireSym(handle, "glfwPollEvents")
+	let p70 = try RequireSym(handle, "glfwWaitEvents")
+	let p71 = try RequireSym(handle, "glfwWaitEventsTimeout")
+	let p72 = try RequireSym(handle, "glfwPostEmptyEvent")
+	let p73 = try RequireSym(handle, "glfwGetInputMode")
+	let p74 = try RequireSym(handle, "glfwSetInputMode")
+	let p75 = try RequireSym(handle, "glfwRawMouseMotionSupported")
+	let p76 = try RequireSym(handle, "glfwGetKeyName")
+	let p77 = try RequireSym(handle, "glfwGetKeyScancode")
+	let p78 = try RequireSym(handle, "glfwGetKey")
+	let p79 = try RequireSym(handle, "glfwGetMouseButton")
+	let p80 = try RequireSym(handle, "glfwGetCursorPos")
+	let p81 = try RequireSym(handle, "glfwSetCursorPos")
+	let p82 = try RequireSym(handle, "glfwCreateCursor")
+	let p83 = try RequireSym(handle, "glfwCreateStandardCursor")
+	let p84 = try RequireSym(handle, "glfwDestroyCursor")
+	let p85 = try RequireSym(handle, "glfwSetCursor")
+	let p86 = try RequireSym(handle, "glfwSetKeyCallback")
+	let p87 = try RequireSym(handle, "glfwSetCharCallback")
+	let p88 = try RequireSym(handle, "glfwSetCharModsCallback")
+	let p89 = try RequireSym(handle, "glfwSetMouseButtonCallback")
+	let p90 = try RequireSym(handle, "glfwSetCursorPosCallback")
+	let p91 = try RequireSym(handle, "glfwSetCursorEnterCallback")
+	let p92 = try RequireSym(handle, "glfwSetScrollCallback")
+	let p93 = try RequireSym(handle, "glfwSetDropCallback")
+	let p94 = try RequireSym(handle, "glfwJoystickPresent")
+	let p95 = try RequireSym(handle, "glfwGetJoystickAxes")
+	let p96 = try RequireSym(handle, "glfwGetJoystickButtons")
+	let p97 = try RequireSym(handle, "glfwGetJoystickHats")
+	let p98 = try RequireSym(handle, "glfwGetJoystickName")
+	let p99 = try RequireSym(handle, "glfwGetJoystickGUID")
+	let p100 = try RequireSym(handle, "glfwSetJoystickUserPointer")
+	let p101 = try RequireSym(handle, "glfwGetJoystickUserPointer")
+	let p102 = try RequireSym(handle, "glfwJoystickIsGamepad")
+	let p103 = try RequireSym(handle, "glfwSetJoystickCallback")
+	let p104 = try RequireSym(handle, "glfwUpdateGamepadMappings")
+	let p105 = try RequireSym(handle, "glfwGetGamepadName")
+	let p106 = try RequireSym(handle, "glfwGetGamepadState")
+	let p107 = try RequireSym(handle, "glfwSetClipboardString")
+	let p108 = try RequireSym(handle, "glfwGetClipboardString")
+	let p109 = try RequireSym(handle, "glfwGetTime")
+	let p110 = try RequireSym(handle, "glfwSetTime")
+	let p111 = try RequireSym(handle, "glfwGetTimerValue")
+	let p112 = try RequireSym(handle, "glfwGetTimerFrequency")
+	let p113 = try RequireSym(handle, "glfwMakeContextCurrent")
+	let p114 = try RequireSym(handle, "glfwGetCurrentContext")
+	let p115 = try RequireSym(handle, "glfwSwapBuffers")
+	let p116 = try RequireSym(handle, "glfwSwapInterval")
+	let p117 = try RequireSym(handle, "glfwExtensionSupported")
+	let p118 = try RequireSym(handle, "glfwGetProcAddress")
+	let p119 = try RequireSym(handle, "glfwVulkanSupported")
+	let p120 = try RequireSym(handle, "glfwGetRequiredInstanceExtensions")
+	let p121 = try RequireSym(handle, "glfwGetInstanceProcAddress")
+	let p122 = try RequireSym(handle, "glfwGetPhysicalDevicePresentationSupport")
+	let p123 = try RequireSym(handle, "glfwCreateWindowSurface")
+	.Ok(box Api{
+		handle: rawHandle
+		path: path
+		glfwInit: p0 as ffi.CFunc[() -> I32]
+		glfwTerminate: p1 as ffi.CFunc[() -> Unit]
+		glfwInitHint: p2 as ffi.CFunc[(I32, I32) -> Unit]
+		glfwInitAllocator: p3 as ffi.CFunc[(?*GLFWallocator) -> Unit]
+		glfwInitVulkanLoader: p4 as ffi.CFunc[(?*ffi.CVoid) -> Unit]
+		glfwGetVersion: p5 as ffi.CFunc[(?*I32, ?*I32, ?*I32) -> Unit]
+		glfwGetVersionString: p6 as ffi.CFunc[() -> ?*U8]
+		glfwGetError: p7 as ffi.CFunc[(?*?*U8) -> I32]
+		glfwSetErrorCallback: p8 as ffi.CFunc[(GLFWerrorfun) -> GLFWerrorfun]
+		glfwGetPlatform: p9 as ffi.CFunc[() -> I32]
+		glfwPlatformSupported: p10 as ffi.CFunc[(I32) -> I32]
+		glfwGetMonitors: p11 as ffi.CFunc[(?*I32) -> ?*?*GLFWmonitor]
+		glfwGetPrimaryMonitor: p12 as ffi.CFunc[() -> ?*GLFWmonitor]
+		glfwGetMonitorPos: p13 as ffi.CFunc[(?*GLFWmonitor, ?*I32, ?*I32) -> Unit]
+		glfwGetMonitorWorkarea: p14 as ffi.CFunc[(?*GLFWmonitor, ?*I32, ?*I32, ?*I32, ?*I32) -> Unit]
+		glfwGetMonitorPhysicalSize: p15 as ffi.CFunc[(?*GLFWmonitor, ?*I32, ?*I32) -> Unit]
+		glfwGetMonitorContentScale: p16 as ffi.CFunc[(?*GLFWmonitor, ?*F32, ?*F32) -> Unit]
+		glfwGetMonitorName: p17 as ffi.CFunc[(?*GLFWmonitor) -> ?*U8]
+		glfwSetMonitorUserPointer: p18 as ffi.CFunc[(?*GLFWmonitor, ?*ffi.CVoid) -> Unit]
+		glfwGetMonitorUserPointer: p19 as ffi.CFunc[(?*GLFWmonitor) -> ?*ffi.CVoid]
+		glfwSetMonitorCallback: p20 as ffi.CFunc[(GLFWmonitorfun) -> GLFWmonitorfun]
+		glfwGetVideoModes: p21 as ffi.CFunc[(?*GLFWmonitor, ?*I32) -> ?*GLFWvidmode]
+		glfwGetVideoMode: p22 as ffi.CFunc[(?*GLFWmonitor) -> ?*GLFWvidmode]
+		glfwSetGamma: p23 as ffi.CFunc[(?*GLFWmonitor, F32) -> Unit]
+		glfwGetGammaRamp: p24 as ffi.CFunc[(?*GLFWmonitor) -> ?*GLFWgammaramp]
+		glfwSetGammaRamp: p25 as ffi.CFunc[(?*GLFWmonitor, ?*GLFWgammaramp) -> Unit]
+		glfwDefaultWindowHints: p26 as ffi.CFunc[() -> Unit]
+		glfwWindowHint: p27 as ffi.CFunc[(I32, I32) -> Unit]
+		glfwWindowHintString: p28 as ffi.CFunc[(I32, ?*U8) -> Unit]
+		glfwCreateWindow: p29 as ffi.CFunc[(I32, I32, ?*U8, ?*GLFWmonitor, ?*GLFWwindow) -> ?*GLFWwindow]
+		glfwDestroyWindow: p30 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwWindowShouldClose: p31 as ffi.CFunc[(?*GLFWwindow) -> I32]
+		glfwSetWindowShouldClose: p32 as ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+		glfwGetWindowTitle: p33 as ffi.CFunc[(?*GLFWwindow) -> ?*U8]
+		glfwSetWindowTitle: p34 as ffi.CFunc[(?*GLFWwindow, ?*U8) -> Unit]
+		glfwSetWindowIcon: p35 as ffi.CFunc[(?*GLFWwindow, I32, ?*GLFWimage) -> Unit]
+		glfwGetWindowPos: p36 as ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32) -> Unit]
+		glfwSetWindowPos: p37 as ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+		glfwGetWindowSize: p38 as ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32) -> Unit]
+		glfwSetWindowSizeLimits: p39 as ffi.CFunc[(?*GLFWwindow, I32, I32, I32, I32) -> Unit]
+		glfwSetWindowAspectRatio: p40 as ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+		glfwSetWindowSize: p41 as ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+		glfwGetFramebufferSize: p42 as ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32) -> Unit]
+		glfwGetWindowFrameSize: p43 as ffi.CFunc[(?*GLFWwindow, ?*I32, ?*I32, ?*I32, ?*I32) -> Unit]
+		glfwGetWindowContentScale: p44 as ffi.CFunc[(?*GLFWwindow, ?*F32, ?*F32) -> Unit]
+		glfwGetWindowOpacity: p45 as ffi.CFunc[(?*GLFWwindow) -> F32]
+		glfwSetWindowOpacity: p46 as ffi.CFunc[(?*GLFWwindow, F32) -> Unit]
+		glfwIconifyWindow: p47 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwRestoreWindow: p48 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwMaximizeWindow: p49 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwShowWindow: p50 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwHideWindow: p51 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwFocusWindow: p52 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwRequestWindowAttention: p53 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwGetWindowMonitor: p54 as ffi.CFunc[(?*GLFWwindow) -> ?*GLFWmonitor]
+		glfwSetWindowMonitor: p55 as ffi.CFunc[(?*GLFWwindow, ?*GLFWmonitor, I32, I32, I32, I32, I32) -> Unit]
+		glfwGetWindowAttrib: p56 as ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+		glfwSetWindowAttrib: p57 as ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+		glfwSetWindowUserPointer: p58 as ffi.CFunc[(?*GLFWwindow, ?*ffi.CVoid) -> Unit]
+		glfwGetWindowUserPointer: p59 as ffi.CFunc[(?*GLFWwindow) -> ?*ffi.CVoid]
+		glfwSetWindowPosCallback: p60 as ffi.CFunc[(?*GLFWwindow, GLFWwindowposfun) -> GLFWwindowposfun]
+		glfwSetWindowSizeCallback: p61 as ffi.CFunc[(?*GLFWwindow, GLFWwindowsizefun) -> GLFWwindowsizefun]
+		glfwSetWindowCloseCallback: p62 as ffi.CFunc[(?*GLFWwindow, GLFWwindowclosefun) -> GLFWwindowclosefun]
+		glfwSetWindowRefreshCallback: p63 as ffi.CFunc[(?*GLFWwindow, GLFWwindowrefreshfun) -> GLFWwindowrefreshfun]
+		glfwSetWindowFocusCallback: p64 as ffi.CFunc[(?*GLFWwindow, GLFWwindowfocusfun) -> GLFWwindowfocusfun]
+		glfwSetWindowIconifyCallback: p65 as ffi.CFunc[(?*GLFWwindow, GLFWwindowiconifyfun) -> GLFWwindowiconifyfun]
+		glfwSetWindowMaximizeCallback: p66 as ffi.CFunc[(?*GLFWwindow, GLFWwindowmaximizefun) -> GLFWwindowmaximizefun]
+		glfwSetFramebufferSizeCallback: p67 as ffi.CFunc[(?*GLFWwindow, GLFWframebuffersizefun) -> GLFWframebuffersizefun]
+		glfwSetWindowContentScaleCallback: p68 as ffi.CFunc[(?*GLFWwindow, GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun]
+		glfwPollEvents: p69 as ffi.CFunc[() -> Unit]
+		glfwWaitEvents: p70 as ffi.CFunc[() -> Unit]
+		glfwWaitEventsTimeout: p71 as ffi.CFunc[(F64) -> Unit]
+		glfwPostEmptyEvent: p72 as ffi.CFunc[() -> Unit]
+		glfwGetInputMode: p73 as ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+		glfwSetInputMode: p74 as ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+		glfwRawMouseMotionSupported: p75 as ffi.CFunc[() -> I32]
+		glfwGetKeyName: p76 as ffi.CFunc[(I32, I32) -> ?*U8]
+		glfwGetKeyScancode: p77 as ffi.CFunc[(I32) -> I32]
+		glfwGetKey: p78 as ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+		glfwGetMouseButton: p79 as ffi.CFunc[(?*GLFWwindow, I32) -> I32]
+		glfwGetCursorPos: p80 as ffi.CFunc[(?*GLFWwindow, ?*F64, ?*F64) -> Unit]
+		glfwSetCursorPos: p81 as ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
+		glfwCreateCursor: p82 as ffi.CFunc[(?*GLFWimage, I32, I32) -> ?*GLFWcursor]
+		glfwCreateStandardCursor: p83 as ffi.CFunc[(I32) -> ?*GLFWcursor]
+		glfwDestroyCursor: p84 as ffi.CFunc[(?*GLFWcursor) -> Unit]
+		glfwSetCursor: p85 as ffi.CFunc[(?*GLFWwindow, ?*GLFWcursor) -> Unit]
+		glfwSetKeyCallback: p86 as ffi.CFunc[(?*GLFWwindow, GLFWkeyfun) -> GLFWkeyfun]
+		glfwSetCharCallback: p87 as ffi.CFunc[(?*GLFWwindow, GLFWcharfun) -> GLFWcharfun]
+		glfwSetCharModsCallback: p88 as ffi.CFunc[(?*GLFWwindow, GLFWcharmodsfun) -> GLFWcharmodsfun]
+		glfwSetMouseButtonCallback: p89 as ffi.CFunc[(?*GLFWwindow, GLFWmousebuttonfun) -> GLFWmousebuttonfun]
+		glfwSetCursorPosCallback: p90 as ffi.CFunc[(?*GLFWwindow, GLFWcursorposfun) -> GLFWcursorposfun]
+		glfwSetCursorEnterCallback: p91 as ffi.CFunc[(?*GLFWwindow, GLFWcursorenterfun) -> GLFWcursorenterfun]
+		glfwSetScrollCallback: p92 as ffi.CFunc[(?*GLFWwindow, GLFWscrollfun) -> GLFWscrollfun]
+		glfwSetDropCallback: p93 as ffi.CFunc[(?*GLFWwindow, GLFWdropfun) -> GLFWdropfun]
+		glfwJoystickPresent: p94 as ffi.CFunc[(I32) -> I32]
+		glfwGetJoystickAxes: p95 as ffi.CFunc[(I32, ?*I32) -> ?*F32]
+		glfwGetJoystickButtons: p96 as ffi.CFunc[(I32, ?*I32) -> ?*U8]
+		glfwGetJoystickHats: p97 as ffi.CFunc[(I32, ?*I32) -> ?*U8]
+		glfwGetJoystickName: p98 as ffi.CFunc[(I32) -> ?*U8]
+		glfwGetJoystickGUID: p99 as ffi.CFunc[(I32) -> ?*U8]
+		glfwSetJoystickUserPointer: p100 as ffi.CFunc[(I32, ?*ffi.CVoid) -> Unit]
+		glfwGetJoystickUserPointer: p101 as ffi.CFunc[(I32) -> ?*ffi.CVoid]
+		glfwJoystickIsGamepad: p102 as ffi.CFunc[(I32) -> I32]
+		glfwSetJoystickCallback: p103 as ffi.CFunc[(GLFWjoystickfun) -> GLFWjoystickfun]
+		glfwUpdateGamepadMappings: p104 as ffi.CFunc[(?*U8) -> I32]
+		glfwGetGamepadName: p105 as ffi.CFunc[(I32) -> ?*U8]
+		glfwGetGamepadState: p106 as ffi.CFunc[(I32, ?*GLFWgamepadstate) -> I32]
+		glfwSetClipboardString: p107 as ffi.CFunc[(?*GLFWwindow, ?*U8) -> Unit]
+		glfwGetClipboardString: p108 as ffi.CFunc[(?*GLFWwindow) -> ?*U8]
+		glfwGetTime: p109 as ffi.CFunc[() -> F64]
+		glfwSetTime: p110 as ffi.CFunc[(F64) -> Unit]
+		glfwGetTimerValue: p111 as ffi.CFunc[() -> U64]
+		glfwGetTimerFrequency: p112 as ffi.CFunc[() -> U64]
+		glfwMakeContextCurrent: p113 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwGetCurrentContext: p114 as ffi.CFunc[() -> ?*GLFWwindow]
+		glfwSwapBuffers: p115 as ffi.CFunc[(?*GLFWwindow) -> Unit]
+		glfwSwapInterval: p116 as ffi.CFunc[(I32) -> Unit]
+		glfwExtensionSupported: p117 as ffi.CFunc[(?*U8) -> I32]
+		glfwGetProcAddress: p118 as ffi.CFunc[(?*U8) -> GLFWglproc]
+		glfwVulkanSupported: p119 as ffi.CFunc[() -> I32]
+		glfwGetRequiredInstanceExtensions: p120 as ffi.CFunc[(?*U32) -> ?*?*U8]
+		glfwGetInstanceProcAddress: p121 as ffi.CFunc[(?*ffi.CVoid, ?*U8) -> GLFWvkproc]
+		glfwGetPhysicalDevicePresentationSupport: p122 as ffi.CFunc[(?*ffi.CVoid, ?*ffi.CVoid, U32) -> I32]
+		glfwCreateWindowSurface: p123 as ffi.CFunc[(?*ffi.CVoid, ?*GLFWwindow, ?*ffi.CVoid, ?*ffi.CVoid) -> ffi.CVoid]
+	})
+}

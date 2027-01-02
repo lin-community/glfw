@@ -1,6 +1,6 @@
 [package]
 name = "glfw"
-version = "0.2.2"
+version = "0.2.3"
 lin = ">=0.22.0"
 entry = "src"
 description = "GLFW 3.4 dynamic FFI bindings and idiomatic Lin wrappers for cross-platform windowing, input, clipboard, monitors, and high-resolution timing."

@@ -1,0 +1,158 @@
+//! Window event types, FIFO `EventQueue`, and C callback trampolines.
+
+import std.ffi as sffi
+
+/// High-level event captured by `EventQueue` from GLFW keyboard, mouse, and window C callbacks.
+pub enum WindowEvent {
+	Key(I32, I32, I32, I32)
+	Char(U32)
+	MouseButton(I32, I32, I32)
+	CursorPos(F64, F64)
+	CursorEnter(Bool)
+	Scroll(F64, F64)
+	WindowPos(I32, I32)
+	WindowSize(I32, I32)
+	WindowClose
+	WindowRefresh
+	WindowFocus(Bool)
+	WindowIconify(Bool)
+	WindowMaximize(Bool)
+	FramebufferSize(I32, I32)
+	ContentScale(F32, F32)
+}
+
+/// Thread-local / window-bound FIFO queue of `WindowEvent`s populated by GLFW callbacks.
+pub struct EventQueue {
+	events: List[WindowEvent]
+}
+
+def EventQueue {
+	/// Creates an empty `EventQueue`.
+	pub fun New() -> EventQueue {
+		EventQueue{ events: [] }
+	}
+
+	/// Appends an event to the queue.
+	pub fun Push(self, ev: WindowEvent) {
+		self.events.Push(ev)
+	}
+
+	/// Returns the number of pending events.
+	pub fun Len(self) -> I64 {
+		self.events.Len()
+	}
+
+	/// Returns `true` if there are no pending events.
+	pub fun IsEmpty(self) -> Bool {
+		self.events.Len() == 0
+	}
+
+	/// Drains and returns all queued events in FIFO order, clearing the queue.
+	pub fun Drain(self) -> List[WindowEvent] {
+		let out: List[WindowEvent] = []
+		var i: I64 = 0
+		for i < self.events.Len() {
+			out.Push(self.events[i])
+			i += 1
+		}
+		self.events.Clear()
+		out
+	}
+
+	/// Clears all pending events.
+	pub fun Clear(self) {
+		self.events.Clear()
+	}
+}
+
+// Window callback bridge state stored via `sffi.GcHandle` in `glfwSetWindowUserPointer`.
+struct WindowCallbackBridge {
+	api: ^Api
+	queue: ^EventQueue
+}
+
+fun BridgeFromWindow(api: ^Api, window: ?*GLFWwindow) -> ?^EventQueue {
+	match api.glfwGetWindowUserPointer(window) {
+		.None => .None
+		.Some(rawPtr) => {
+			let handle = sffi.GcHandle.FromRaw(rawPtr as U64)
+			match handle.Get[WindowCallbackBridge]() {
+				.Some(bridge) => .Some(bridge.queue)
+				.None => .None
+			}
+		}
+	}
+}
+
+// Active global bridge registry for C trampolines (GLFW callbacks only pass `GLFWwindow*`, not `Api`).
+// SAFETY: gActiveApi is written during single-threaded GLFW Init/Terminate and read by C callbacks on the main thread.
+unsafe var gActiveApi: ?^Api = .None
+
+fun PushEventForWindow(window: ?*GLFWwindow, ev: WindowEvent) {
+	// SAFETY: gActiveApi holds the active GLFW Api handle on the main thread while GLFW is initialized.
+	if let .Some(api) = unsafe gActiveApi {
+		if let .Some(q) = BridgeFromWindow(api, window) {
+			q.Push(ev)
+		}
+	}
+}
+
+fun TrampolineKey(window: ?*GLFWwindow, key: I32, scancode: I32, action: I32, mods: I32) {
+	PushEventForWindow(window, .Key(key, scancode, action, mods))
+}
+
+fun TrampolineChar(window: ?*GLFWwindow, codepoint: U32) {
+	PushEventForWindow(window, .Char(codepoint))
+}
+
+fun TrampolineMouseButton(window: ?*GLFWwindow, button: I32, action: I32, mods: I32) {
+	PushEventForWindow(window, .MouseButton(button, action, mods))
+}
+
+fun TrampolineCursorPos(window: ?*GLFWwindow, xpos: F64, ypos: F64) {
+	PushEventForWindow(window, .CursorPos(xpos, ypos))
+}
+
+fun TrampolineCursorEnter(window: ?*GLFWwindow, entered: I32) {
+	PushEventForWindow(window, .CursorEnter(entered != 0))
+}
+
+fun TrampolineScroll(window: ?*GLFWwindow, xoffset: F64, yoffset: F64) {
+	PushEventForWindow(window, .Scroll(xoffset, yoffset))
+}
+
+fun TrampolineWindowPos(window: ?*GLFWwindow, xpos: I32, ypos: I32) {
+	PushEventForWindow(window, .WindowPos(xpos, ypos))
+}
+
+fun TrampolineWindowSize(window: ?*GLFWwindow, width: I32, height: I32) {
+	PushEventForWindow(window, .WindowSize(width, height))
+}
+
+fun TrampolineWindowClose(window: ?*GLFWwindow) {
+	PushEventForWindow(window, .WindowClose)
+}
+
+fun TrampolineWindowRefresh(window: ?*GLFWwindow) {
+	PushEventForWindow(window, .WindowRefresh)
+}
+
+fun TrampolineWindowFocus(window: ?*GLFWwindow, focused: I32) {
+	PushEventForWindow(window, .WindowFocus(focused != 0))
+}
+
+fun TrampolineWindowIconify(window: ?*GLFWwindow, iconified: I32) {
+	PushEventForWindow(window, .WindowIconify(iconified != 0))
+}
+
+fun TrampolineWindowMaximize(window: ?*GLFWwindow, maximized: I32) {
+	PushEventForWindow(window, .WindowMaximize(maximized != 0))
+}
+
+fun TrampolineFramebufferSize(window: ?*GLFWwindow, width: I32, height: I32) {
+	PushEventForWindow(window, .FramebufferSize(width, height))
+}
+
+fun TrampolineContentScale(window: ?*GLFWwindow, xscale: F32, yscale: F32) {
+	PushEventForWindow(window, .ContentScale(xscale, yscale))
+}

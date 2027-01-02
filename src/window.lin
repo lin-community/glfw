@@ -1,0 +1,438 @@
+//! Managed `Window` handle wrapper for GLFW 3.4 geometry, input, clipboard, and callbacks.
+
+import core.alloc
+import core.ffi
+import std.ffi as sffi
+
+struct WindowState {
+	api: ^Api
+	raw: ?*GLFWwindow
+	bridgeHandle: sffi.GcHandle
+	eventQueue: ?^EventQueue
+}
+
+/// Managed GLFW window handle. Destroy with `defer win.Destroy()`.
+pub struct Window {
+	state: ^WindowState
+}
+
+def Window {
+	/// Returns `true` if the window has not been destroyed.
+	pub fun IsValid(self) -> Bool {
+		match self.state.raw {
+			.Some(_) => true
+			.None => false
+		}
+	}
+
+	/// Returns the underlying `GLFWwindow*` pointer.
+	pub fun Raw(self) -> ?*GLFWwindow {
+		self.state.raw
+	}
+
+	/// Returns `true` if the user or OS has requested the window to close.
+	pub fun ShouldClose(self) -> Bool {
+		if !self.IsValid() {
+			return true
+		}
+		self.state.api.glfwWindowShouldClose(self.state.raw) != 0
+	}
+
+	/// Sets the window's close flag.
+	pub fun SetShouldClose(self, value: Bool) {
+		if self.IsValid() {
+			self.state.api.glfwSetWindowShouldClose(self.state.raw, BoolToGlfw(value))
+		}
+	}
+
+	/// Updates the UTF-8 window title.
+	pub fun SetTitle(self, title: String) {
+		if !self.IsValid() {
+			return
+		}
+		let ctitle = match sffi.ToCString(title) {
+			.Some(p) => p
+			.None => return
+		}
+		defer {
+			// SAFETY: pointer was allocated via alloc.Alloc/sffi.ToCString and is freed once after C consumers finish.
+			unsafe alloc.Free(ctitle)
+		}
+		self.state.api.glfwSetWindowTitle(self.state.raw, .Some(ctitle))
+	}
+
+	/// Returns the window size in screen coordinates.
+	pub fun GetSize(self) -> Size2i {
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.state.api.glfwGetWindowSize(self.state.raw, .Some(unsafe &w), .Some(unsafe &h))
+		}
+		Size2i{ width: w; height: h }
+	}
+
+	/// Resizes the window to `width x height` in screen coordinates.
+	pub fun SetSize(self, width: I32, height: I32) {
+		if self.IsValid() && width > 0 && height > 0 {
+			self.state.api.glfwSetWindowSize(self.state.raw, width, height)
+		}
+	}
+
+	/// Returns the framebuffer size in pixels (accounts for HiDPI scaling).
+	pub fun GetFramebufferSize(self) -> Size2i {
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.state.api.glfwGetFramebufferSize(self.state.raw, .Some(unsafe &w), .Some(unsafe &h))
+		}
+		Size2i{ width: w; height: h }
+	}
+
+	/// Returns the window position in screen coordinates.
+	pub fun GetPos(self) -> Pos2i {
+		var x: I32 = 0
+		var y: I32 = 0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.state.api.glfwGetWindowPos(self.state.raw, .Some(unsafe &x), .Some(unsafe &y))
+		}
+		Pos2i{ x: x; y: y }
+	}
+
+	/// Moves the window to `(x, y)` in screen coordinates.
+	pub fun SetPos(self, x: I32, y: I32) {
+		if self.IsValid() {
+			self.state.api.glfwSetWindowPos(self.state.raw, x, y)
+		}
+	}
+
+	/// Returns the content scale (DPI ratio) of the window.
+	pub fun GetContentScale(self) -> Scale2f {
+		var sx: F32 = 1.0
+		var sy: F32 = 1.0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.state.api.glfwGetWindowContentScale(self.state.raw, .Some(unsafe &sx), .Some(unsafe &sy))
+		}
+		Scale2f{ x: sx; y: sy }
+	}
+
+	/// Queries a window attribute (`GLFW_FOCUSED`, `GLFW_VISIBLE`, `GLFW_RESIZABLE`, etc.).
+	pub fun GetAttrib(self, attrib: I32) -> I32 {
+		if !self.IsValid() {
+			return 0
+		}
+		self.state.api.glfwGetWindowAttrib(self.state.raw, attrib)
+	}
+
+	/// Updates a mutable window attribute (`GLFW_DECORATED`, `GLFW_RESIZABLE`, `GLFW_FLOATING`, etc.).
+	pub fun SetAttrib(self, attrib: I32, value: I32) {
+		if self.IsValid() {
+			self.state.api.glfwSetWindowAttrib(self.state.raw, attrib, value)
+		}
+	}
+
+	/// Shows a hidden window.
+	pub fun Show(self) {
+		if self.IsValid() {
+			self.state.api.glfwShowWindow(self.state.raw)
+		}
+	}
+
+	/// Hides the window.
+	pub fun Hide(self) {
+		if self.IsValid() {
+			self.state.api.glfwHideWindow(self.state.raw)
+		}
+	}
+
+	/// Brings the window to front and gives it input focus.
+	pub fun Focus(self) {
+		if self.IsValid() {
+			self.state.api.glfwFocusWindow(self.state.raw)
+		}
+	}
+
+	/// Minimizes (iconifies) the window.
+	pub fun Iconify(self) {
+		if self.IsValid() {
+			self.state.api.glfwIconifyWindow(self.state.raw)
+		}
+	}
+
+	/// Restores a minimized or maximized window.
+	pub fun Restore(self) {
+		if self.IsValid() {
+			self.state.api.glfwRestoreWindow(self.state.raw)
+		}
+	}
+
+	/// Maximizes the window.
+	pub fun Maximize(self) {
+		if self.IsValid() {
+			self.state.api.glfwMaximizeWindow(self.state.raw)
+		}
+	}
+
+	/// Makes the OpenGL / OpenGL ES context of this window current on the calling thread.
+	pub fun MakeContextCurrent(self) {
+		if self.IsValid() {
+			self.state.api.glfwMakeContextCurrent(self.state.raw)
+		}
+	}
+
+	/// Swaps the front and back buffers of this window.
+	pub fun SwapBuffers(self) {
+		if self.IsValid() {
+			self.state.api.glfwSwapBuffers(self.state.raw)
+		}
+	}
+
+	/// Returns the last reported state of a keyboard key (`GLFW_PRESS` or `GLFW_RELEASE`).
+	pub fun GetKey(self, key: I32) -> I32 {
+		if !self.IsValid() {
+			return GLFW_RELEASE
+		}
+		self.state.api.glfwGetKey(self.state.raw, key)
+	}
+
+	/// Returns the last reported state of a mouse button (`GLFW_PRESS` or `GLFW_RELEASE`).
+	pub fun GetMouseButton(self, button: I32) -> I32 {
+		if !self.IsValid() {
+			return GLFW_RELEASE
+		}
+		self.state.api.glfwGetMouseButton(self.state.raw, button)
+	}
+
+	/// Returns the cursor position relative to the content area of the window.
+	pub fun GetCursorPos(self) -> Pos2f {
+		var x: F64 = 0.0
+		var y: F64 = 0.0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.state.api.glfwGetCursorPos(self.state.raw, .Some(unsafe &x), .Some(unsafe &y))
+		}
+		Pos2f{ x: x; y: y }
+	}
+
+	/// Sets the cursor position relative to the content area of the window.
+	pub fun SetCursorPos(self, x: F64, y: F64) {
+		if self.IsValid() {
+			self.state.api.glfwSetCursorPos(self.state.raw, x, y)
+		}
+	}
+
+	/// Sets an input mode (e.g. `GLFW_CURSOR`, `GLFW_STICKY_KEYS`, `GLFW_RAW_MOUSE_MOTION`).
+	pub fun SetInputMode(self, mode: I32, value: I32) {
+		if self.IsValid() {
+			self.state.api.glfwSetInputMode(self.state.raw, mode, value)
+		}
+	}
+
+	/// Returns the current value of an input mode.
+	pub fun GetInputMode(self, mode: I32) -> I32 {
+		if !self.IsValid() {
+			return 0
+		}
+		self.state.api.glfwGetInputMode(self.state.raw, mode)
+	}
+
+	/// Reads the system clipboard as a UTF-8 `String` (returns `""` if empty or unavailable).
+	pub fun GetClipboardString(self) -> String {
+		if !self.IsValid() {
+			return ""
+		}
+		match self.state.api.glfwGetClipboardString(self.state.raw) {
+			// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
+			.Some(p) => unsafe sffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Writes a UTF-8 `String` to the system clipboard.
+	pub fun SetClipboardString(self, text: String) {
+		if !self.IsValid() {
+			return
+		}
+		let cstr = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => return
+		}
+		defer {
+			// SAFETY: pointer was allocated via alloc.Alloc/sffi.ToCString and is freed once after C consumers finish.
+			unsafe alloc.Free(cstr)
+		}
+		self.state.api.glfwSetClipboardString(self.state.raw, .Some(cstr))
+	}
+
+	// --- Raw C Callback Setters ---
+
+	/// Registers a raw keyboard callback on this window.
+	pub fun SetKeyCallback(self, cb: GLFWkeyfun) -> GLFWkeyfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetKeyCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw Unicode character input callback on this window.
+	pub fun SetCharCallback(self, cb: GLFWcharfun) -> GLFWcharfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetCharCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw mouse button callback on this window.
+	pub fun SetMouseButtonCallback(self, cb: GLFWmousebuttonfun) -> GLFWmousebuttonfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetMouseButtonCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw cursor position callback on this window.
+	pub fun SetCursorPosCallback(self, cb: GLFWcursorposfun) -> GLFWcursorposfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetCursorPosCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw cursor enter/leave callback on this window.
+	pub fun SetCursorEnterCallback(self, cb: GLFWcursorenterfun) -> GLFWcursorenterfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetCursorEnterCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw scroll wheel callback on this window.
+	pub fun SetScrollCallback(self, cb: GLFWscrollfun) -> GLFWscrollfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetScrollCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window position callback on this window.
+	pub fun SetWindowPosCallback(self, cb: GLFWwindowposfun) -> GLFWwindowposfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowPosCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window size callback on this window.
+	pub fun SetWindowSizeCallback(self, cb: GLFWwindowsizefun) -> GLFWwindowsizefun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowSizeCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window close callback on this window.
+	pub fun SetWindowCloseCallback(self, cb: GLFWwindowclosefun) -> GLFWwindowclosefun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowCloseCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window refresh callback on this window.
+	pub fun SetWindowRefreshCallback(self, cb: GLFWwindowrefreshfun) -> GLFWwindowrefreshfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowRefreshCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window focus callback on this window.
+	pub fun SetWindowFocusCallback(self, cb: GLFWwindowfocusfun) -> GLFWwindowfocusfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowFocusCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window iconify callback on this window.
+	pub fun SetWindowIconifyCallback(self, cb: GLFWwindowiconifyfun) -> GLFWwindowiconifyfun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowIconifyCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window maximize callback on this window.
+	pub fun SetWindowMaximizeCallback(self, cb: GLFWwindowmaximizefun) -> GLFWwindowmaximizefun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowMaximizeCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw framebuffer size callback on this window.
+	pub fun SetFramebufferSizeCallback(self, cb: GLFWframebuffersizefun) -> GLFWframebuffersizefun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetFramebufferSizeCallback(self.state.raw, cb)
+	}
+
+	/// Registers a raw window content scale callback on this window.
+	pub fun SetWindowContentScaleCallback(self, cb: GLFWwindowcontentscalefun) -> GLFWwindowcontentscalefun {
+		if !self.IsValid() {
+			return .None
+		}
+		self.state.api.glfwSetWindowContentScaleCallback(self.state.raw, cb)
+	}
+
+	/// Installs C callback trampolines on this window and returns a managed `^EventQueue`
+	/// that collects keyboard, mouse, and window events during `PollEvents()` / `WaitEvents()`.
+	pub fun EnableEventQueue(self) -> ^EventQueue ! GlfwError {
+		if !self.IsValid() {
+			return .Err(GlfwError.New(ERR_OBJECT_DESTROYED, "window has been destroyed"))
+		}
+		if let .Some(existing) = self.state.eventQueue {
+			return .Ok(existing)
+		}
+		let queue = box EventQueue.New()
+		let bridge = box WindowCallbackBridge{ api: self.state.api; queue: queue }
+		let handle = sffi.GcHandle.New(bridge)
+		self.state.bridgeHandle = handle
+		self.state.eventQueue = .Some(queue)
+		self.state.api.glfwSetWindowUserPointer(self.state.raw, .Some(handle.ToRaw() as *ffi.CVoid))
+		_ = self.SetKeyCallback(.Some(ffi.CFunc.Of(TrampolineKey)))
+		_ = self.SetCharCallback(.Some(ffi.CFunc.Of(TrampolineChar)))
+		_ = self.SetMouseButtonCallback(.Some(ffi.CFunc.Of(TrampolineMouseButton)))
+		_ = self.SetCursorPosCallback(.Some(ffi.CFunc.Of(TrampolineCursorPos)))
+		_ = self.SetCursorEnterCallback(.Some(ffi.CFunc.Of(TrampolineCursorEnter)))
+		_ = self.SetScrollCallback(.Some(ffi.CFunc.Of(TrampolineScroll)))
+		_ = self.SetWindowPosCallback(.Some(ffi.CFunc.Of(TrampolineWindowPos)))
+		_ = self.SetWindowSizeCallback(.Some(ffi.CFunc.Of(TrampolineWindowSize)))
+		_ = self.SetWindowCloseCallback(.Some(ffi.CFunc.Of(TrampolineWindowClose)))
+		_ = self.SetWindowRefreshCallback(.Some(ffi.CFunc.Of(TrampolineWindowRefresh)))
+		_ = self.SetWindowFocusCallback(.Some(ffi.CFunc.Of(TrampolineWindowFocus)))
+		_ = self.SetWindowIconifyCallback(.Some(ffi.CFunc.Of(TrampolineWindowIconify)))
+		_ = self.SetWindowMaximizeCallback(.Some(ffi.CFunc.Of(TrampolineWindowMaximize)))
+		_ = self.SetFramebufferSizeCallback(.Some(ffi.CFunc.Of(TrampolineFramebufferSize)))
+		_ = self.SetWindowContentScaleCallback(.Some(ffi.CFunc.Of(TrampolineContentScale)))
+		.Ok(queue)
+	}
+
+	/// Destroys the window and releases any attached callback `GcHandle`. Safe to call multiple times.
+	pub fun Destroy(self) {
+		if let .Some(_) = self.state.raw {
+			self.state.api.glfwSetWindowUserPointer(self.state.raw, .None)
+			self.state.api.glfwDestroyWindow(self.state.raw)
+			self.state.raw = .None
+		}
+		if self.state.bridgeHandle.IsValid() {
+			_ = self.state.bridgeHandle.Free()
+			self.state.bridgeHandle = sffi.GcHandle.FromRaw(0)
+		}
+		self.state.eventQueue = .None
+	}
+}

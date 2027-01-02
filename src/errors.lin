@@ -1,0 +1,192 @@
+//! Binding error codes, symbolic name helpers, modifier/timer helpers, and `GlfwError`.
+
+import std.ffi as sffi
+
+// Note: ERR_LIBRARY_NOT_FOUND (-1) and ERR_SYMBOL_NOT_FOUND (-2) are defined in `src/raw.lin`.
+
+pub const ERR_NOT_INITIALIZED: I32 = -3
+pub const ERR_OBJECT_DESTROYED: I32 = -4
+pub const ERR_INVALID_ARGUMENT: I32 = -5
+pub const ERR_INIT_FAILED: I32 = -6
+pub const ERR_WINDOW_CREATION_FAILED: I32 = -7
+pub const ERR_GLFW_ERROR: I32 = -8
+
+/// Returns a human-readable symbolic name for a `glfw` binding error code.
+pub fun ErrorCodeName(code: I32) -> String {
+	match code {
+		-1 => "ERR_LIBRARY_NOT_FOUND"
+		-2 => "ERR_SYMBOL_NOT_FOUND"
+		-3 => "ERR_NOT_INITIALIZED"
+		-4 => "ERR_OBJECT_DESTROYED"
+		-5 => "ERR_INVALID_ARGUMENT"
+		-6 => "ERR_INIT_FAILED"
+		-7 => "ERR_WINDOW_CREATION_FAILED"
+		-8 => "ERR_GLFW_ERROR"
+		_ => "ERR_UNKNOWN"
+	}
+}
+
+/// Returns a human-readable name for a native GLFW error code (`GLFW_*`).
+pub fun GlfwErrorCodeName(glfwCode: I32) -> String {
+	match glfwCode {
+		0 => "GLFW_NO_ERROR"
+		0x00010001 => "GLFW_NOT_INITIALIZED"
+		0x00010002 => "GLFW_NO_CURRENT_CONTEXT"
+		0x00010003 => "GLFW_INVALID_ENUM"
+		0x00010004 => "GLFW_INVALID_VALUE"
+		0x00010005 => "GLFW_OUT_OF_MEMORY"
+		0x00010006 => "GLFW_API_UNAVAILABLE"
+		0x00010007 => "GLFW_VERSION_UNAVAILABLE"
+		0x00010008 => "GLFW_PLATFORM_ERROR"
+		0x00010009 => "GLFW_FORMAT_UNAVAILABLE"
+		0x0001000A => "GLFW_NO_WINDOW_CONTEXT"
+		0x0001000B => "GLFW_CURSOR_UNAVAILABLE"
+		0x0001000C => "GLFW_FEATURE_UNAVAILABLE"
+		0x0001000D => "GLFW_FEATURE_UNIMPLEMENTED"
+		0x0001000E => "GLFW_PLATFORM_UNAVAILABLE"
+		_ => "GLFW_UNKNOWN_ERROR"
+	}
+}
+
+/// Returns a human-readable name for a GLFW platform constant (`GLFW_PLATFORM_*`).
+pub fun PlatformName(platform: I32) -> String {
+	match platform {
+		0x00060000 => "Any"
+		0x00060001 => "Win32"
+		0x00060002 => "Cocoa"
+		0x00060003 => "Wayland"
+		0x00060004 => "X11"
+		0x00060005 => "Null"
+		_ => "Unknown"
+	}
+}
+
+/// Returns a human-readable name for a GLFW key/button action (`GLFW_RELEASE`, `GLFW_PRESS`, `GLFW_REPEAT`).
+pub fun ActionName(action: I32) -> String {
+	match action {
+		0 => "Release"
+		1 => "Press"
+		2 => "Repeat"
+		_ => "Unknown"
+	}
+}
+
+/// Returns a human-readable name for common GLFW key codes.
+pub fun KeyName(key: I32) -> String {
+	match key {
+		32 => "Space"
+		256 => "Escape"
+		257 => "Enter"
+		258 => "Tab"
+		259 => "Backspace"
+		262 => "Right"
+		263 => "Left"
+		264 => "Down"
+		265 => "Up"
+		65 => "A"
+		68 => "D"
+		83 => "S"
+		87 => "W"
+		_ => "Key(" + (key as I64).ToString() + ")"
+	}
+}
+
+/// Returns a human-readable name for a GLFW mouse button constant.
+pub fun MouseButtonName(button: I32) -> String {
+	match button {
+		0 => "Left"
+		1 => "Right"
+		2 => "Middle"
+		_ => "Button(" + (button as I64).ToString() + ")"
+	}
+}
+
+/// Returns `true` if the `GLFW_MOD_SHIFT` bit is set in `mods`.
+pub fun ModsHasShift(mods: I32) -> Bool {
+	(mods & GLFW_MOD_SHIFT) != 0
+}
+
+/// Returns `true` if the `GLFW_MOD_CONTROL` bit is set in `mods`.
+pub fun ModsHasControl(mods: I32) -> Bool {
+	(mods & GLFW_MOD_CONTROL) != 0
+}
+
+/// Returns `true` if the `GLFW_MOD_ALT` bit is set in `mods`.
+pub fun ModsHasAlt(mods: I32) -> Bool {
+	(mods & GLFW_MOD_ALT) != 0
+}
+
+/// Returns `true` if the `GLFW_MOD_SUPER` bit is set in `mods`.
+pub fun ModsHasSuper(mods: I32) -> Bool {
+	(mods & GLFW_MOD_SUPER) != 0
+}
+
+/// Converts raw high-resolution timer ticks and frequency into seconds.
+pub fun TimerTicksToSeconds(ticks: U64, frequency: U64) -> F64 {
+	if frequency == 0 {
+		return 0.0
+	}
+	ticks as F64 / frequency as F64
+}
+
+/// Structured error returned by `glfw` loader, initialization, window creation, and native GLFW calls.
+pub struct GlfwError {
+	pub code: I32
+	pub glfwCode: I32
+	pub message: String
+}
+
+def GlfwError {
+	/// Constructs a binding error with an explicit error code and message.
+	pub fun New(code: I32, message: String) -> GlfwError {
+		GlfwError{ code: code; glfwCode: GLFW_NO_ERROR; message: message }
+	}
+
+	/// Wraps a dynamic library `LoadError` into a `GlfwError`.
+	pub fun FromLoadError(err: LoadError) -> GlfwError {
+		GlfwError{ code: err.code; glfwCode: GLFW_NO_ERROR; message: err.message }
+	}
+
+	/// Constructs an error carrying a native GLFW error code.
+	pub fun FromGlfw(code: I32, glfwCode: I32, message: String) -> GlfwError {
+		GlfwError{ code: code; glfwCode: glfwCode; message: message }
+	}
+
+	/// Returns `true` if the GLFW shared library could not be loaded.
+	pub fun IsLibraryMissing(self) -> Bool {
+		self.code == ERR_LIBRARY_NOT_FOUND
+	}
+
+	/// Returns `true` if an operation was attempted on a destroyed window or terminated context.
+	pub fun IsDestroyed(self) -> Bool {
+		self.code == ERR_OBJECT_DESTROYED || self.code == ERR_NOT_INITIALIZED
+	}
+
+	/// Formats the error as a readable diagnostic string.
+	pub fun ToString(self) -> String {
+		let name = ErrorCodeName(self.code)
+		if self.glfwCode != GLFW_NO_ERROR {
+			return name + "(" + (self.code as I64).ToString() + ", " + GlfwErrorCodeName(self.glfwCode) + "): " + self.message
+		}
+		name + "(" + (self.code as I64).ToString() + "): " + self.message
+	}
+}
+
+fun LoadGlfwApi(libPath: String) -> ^Api ! GlfwError {
+	match LoadApi(libPath) {
+		.Ok(api) => .Ok(api)
+		.Err(e) => .Err(GlfwError.FromLoadError(e))
+	}
+}
+
+fun QueryLastGlfwError(api: ^Api, fallbackCode: I32, fallbackMsg: String) -> GlfwError {
+	var descPtr: ?*U8 = .None
+	// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+	let glfwCode = api.glfwGetError(.Some(unsafe &descPtr))
+	let msg = match descPtr {
+		// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
+		.Some(p) => unsafe sffi.StringFromC(p)
+		.None => fallbackMsg
+	}
+	GlfwError.FromGlfw(fallbackCode, glfwCode, msg)
+}

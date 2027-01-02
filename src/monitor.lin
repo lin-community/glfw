@@ -1,0 +1,125 @@
+//! High-level `Monitor` handle wrapper for GLFW 3.4 multi-monitor and video mode queries.
+
+import std.ffi as sffi
+
+/// Handle to a connected physical monitor.
+pub struct Monitor {
+	api: ^Api
+	raw: ?*GLFWmonitor
+}
+
+def Monitor {
+	/// Returns `true` if this monitor handle is non-null.
+	pub fun IsValid(self) -> Bool {
+		match self.raw {
+			.Some(_) => true
+			.None => false
+		}
+	}
+
+	/// Returns the underlying `GLFWmonitor*` pointer.
+	pub fun Raw(self) -> ?*GLFWmonitor {
+		self.raw
+	}
+
+	/// Returns the human-readable UTF-8 name of the monitor.
+	pub fun Name(self) -> String {
+		if !self.IsValid() {
+			return ""
+		}
+		match self.api.glfwGetMonitorName(self.raw) {
+			// SAFETY: pointer is a non-null NUL-terminated C string returned by GLFW valid for this scope.
+			.Some(p) => unsafe sffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Returns the position of the monitor's viewport on the virtual screen.
+	pub fun Pos(self) -> Pos2i {
+		var x: I32 = 0
+		var y: I32 = 0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.api.glfwGetMonitorPos(self.raw, .Some(unsafe &x), .Some(unsafe &y))
+		}
+		Pos2i{ x: x; y: y }
+	}
+
+	/// Returns the monitor's workarea (excluding taskbars / menu bars).
+	pub fun Workarea(self) -> MonitorWorkarea {
+		var x: I32 = 0
+		var y: I32 = 0
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			// SAFETY: x, y, w, h are valid local stack slots alive for glfwGetMonitorWorkarea.
+			let xPtr = unsafe &x
+			// SAFETY: y is a valid local stack slot alive for glfwGetMonitorWorkarea.
+			let yPtr = unsafe &y
+			// SAFETY: w is a valid local stack slot alive for glfwGetMonitorWorkarea.
+			let wPtr = unsafe &w
+			// SAFETY: h is a valid local stack slot alive for glfwGetMonitorWorkarea.
+			let hPtr = unsafe &h
+			self.api.glfwGetMonitorWorkarea(self.raw, .Some(xPtr), .Some(yPtr), .Some(wPtr), .Some(hPtr))
+		}
+		MonitorWorkarea{
+			x: x
+			y: y
+			width: w
+			height: h
+		}
+	}
+
+	/// Returns the physical size of the display area in millimeters.
+	pub fun PhysicalSizeMm(self) -> Size2i {
+		var w: I32 = 0
+		var h: I32 = 0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.api.glfwGetMonitorPhysicalSize(self.raw, .Some(unsafe &w), .Some(unsafe &h))
+		}
+		Size2i{ width: w; height: h }
+	}
+
+	/// Returns the content scale (DPI scaling ratio) for the monitor.
+	pub fun ContentScale(self) -> Scale2f {
+		var sx: F32 = 1.0
+		var sy: F32 = 1.0
+		if self.IsValid() {
+			// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+			self.api.glfwGetMonitorContentScale(self.raw, .Some(unsafe &sx), .Some(unsafe &sy))
+		}
+		Scale2f{ x: sx; y: sy }
+	}
+
+	/// Returns the current active `VideoMode` of the monitor.
+	pub fun VideoMode(self) -> ?VideoMode {
+		if !self.IsValid() {
+			return .None
+		}
+		match self.api.glfwGetVideoMode(self.raw) {
+			// SAFETY: pointer is non-null and indexed strictly within the validated native array bounds.
+			.Some(ptr) => .Some(VideoMode.FromRaw(unsafe ptr[0]))
+			.None => .None
+		}
+	}
+
+	/// Returns all supported `VideoMode`s for the monitor.
+	pub fun VideoModes(self) -> List[VideoMode] {
+		let out: List[VideoMode] = []
+		if !self.IsValid() {
+			return out
+		}
+		var count: I32 = 0
+		// SAFETY: stack local out-parameter remains alive and exclusively referenced for this synchronous FFI call.
+		if let .Some(ptr) = self.api.glfwGetVideoModes(self.raw, .Some(unsafe &count)) {
+			var i: I64 = 0
+			for i < count as I64 {
+				// SAFETY: pointer is non-null and indexed strictly within the validated native array bounds.
+				out.Push(VideoMode.FromRaw(unsafe ptr[i]))
+				i += 1
+			}
+		}
+		out
+	}
+}

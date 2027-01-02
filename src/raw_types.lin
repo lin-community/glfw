@@ -1,0 +1,72 @@
+//! GLFW 3.4 C ABI opaque handles, `@ReprC` structs, and callback type aliases.
+
+import core.ffi
+
+pub alias GLFWmonitor = ffi.CVoid
+pub alias GLFWwindow = ffi.CVoid
+pub alias GLFWcursor = ffi.CVoid
+
+@ReprC
+pub struct GLFWvidmode {
+	pub width: I32
+	pub height: I32
+	pub redBits: I32
+	pub greenBits: I32
+	pub blueBits: I32
+	pub refreshRate: I32
+}
+
+@ReprC
+pub struct GLFWgammaramp {
+	pub red: ?*U16
+	pub green: ?*U16
+	pub blue: ?*U16
+	pub size: U32
+}
+
+@ReprC
+pub struct GLFWimage {
+	pub width: I32
+	pub height: I32
+	pub pixels: ?*U8
+}
+
+@ReprC
+pub struct GLFWgamepadstate {
+	pub buttons: Array[U8, 15]
+	pub axes: Array[F32, 6]
+}
+
+@ReprC
+pub struct GLFWallocator {
+	pub allocate: GLFWallocatefun
+	pub reallocate: GLFWreallocatefun
+	pub deallocate: GLFWdeallocatefun
+	pub user: ?*ffi.CVoid
+}
+
+pub alias GLFWglproc = ?ffi.CFunc[() -> Unit]
+pub alias GLFWvkproc = ?ffi.CFunc[() -> Unit]
+pub alias GLFWallocatefun = ?ffi.CFunc[(USize, ?*ffi.CVoid) -> ?*ffi.CVoid]
+pub alias GLFWreallocatefun = ?ffi.CFunc[(?*ffi.CVoid, USize, ?*ffi.CVoid) -> ?*ffi.CVoid]
+pub alias GLFWdeallocatefun = ?ffi.CFunc[(?*ffi.CVoid, ?*ffi.CVoid) -> Unit]
+pub alias GLFWerrorfun = ?ffi.CFunc[(I32, ?*U8) -> Unit]
+pub alias GLFWwindowposfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+pub alias GLFWwindowsizefun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+pub alias GLFWwindowclosefun = ?ffi.CFunc[(?*GLFWwindow) -> Unit]
+pub alias GLFWwindowrefreshfun = ?ffi.CFunc[(?*GLFWwindow) -> Unit]
+pub alias GLFWwindowfocusfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWwindowiconifyfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWwindowmaximizefun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWframebuffersizefun = ?ffi.CFunc[(?*GLFWwindow, I32, I32) -> Unit]
+pub alias GLFWwindowcontentscalefun = ?ffi.CFunc[(?*GLFWwindow, F32, F32) -> Unit]
+pub alias GLFWmousebuttonfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32, I32) -> Unit]
+pub alias GLFWcursorposfun = ?ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
+pub alias GLFWcursorenterfun = ?ffi.CFunc[(?*GLFWwindow, I32) -> Unit]
+pub alias GLFWscrollfun = ?ffi.CFunc[(?*GLFWwindow, F64, F64) -> Unit]
+pub alias GLFWkeyfun = ?ffi.CFunc[(?*GLFWwindow, I32, I32, I32, I32) -> Unit]
+pub alias GLFWcharfun = ?ffi.CFunc[(?*GLFWwindow, U32) -> Unit]
+pub alias GLFWcharmodsfun = ?ffi.CFunc[(?*GLFWwindow, U32, I32) -> Unit]
+pub alias GLFWdropfun = ?ffi.CFunc[(?*GLFWwindow, I32, ?*?*U8) -> Unit]
+pub alias GLFWmonitorfun = ?ffi.CFunc[(?*GLFWmonitor, I32) -> Unit]
+pub alias GLFWjoystickfun = ?ffi.CFunc[(I32, I32) -> Unit]

@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 GLFW 3.4 dynamic FFI bindings and idiomatic Lin wrappers for cross-platform windowing, input handling, clipboard access, multi-monitor queries, and high-resolution timing.
 
-Raw bindings (`src/raw.lin`) are generated directly from the official upstream `GLFW/glfw3.h` (`GLFW 3.4.0`, Zlib/libpng license, stored in `headers/GLFW/glfw3.h`) using `bindgen --mode dynamic`, backed by [`dynload`](https://github.com/lin-community/dynload) (`>= 0.1.5`) and `core.alloc` (zero link-time C toolchain dependency).
+Raw bindings (`src/raw.lin`, `src/raw_constants.lin`, `src/raw_types.lin`, `src/raw_api*.lin`) are derived from the official upstream `GLFW/glfw3.h` (`GLFW 3.4.0`, Zlib/libpng license, stored in `headers/GLFW/glfw3.h`) using `bindgen --mode dynamic`, backed by [`dynload`](https://github.com/lin-community/dynload) (`>= 0.1.7`) and `core.alloc` (zero link-time C toolchain dependency).
 
 ## Requirements
 
@@ -14,7 +14,7 @@ Raw bindings (`src/raw.lin`) are generated directly from the official upstream `
 
 ```toml
 [dependencies]
-"lin-community/glfw" = "0.2.0"
+"lin-community/glfw" = "0.2.3"
 ```
 
 ## Features
@@ -91,10 +91,22 @@ All unit tests and the headless `@Bench` suite run cleanly in headless environme
 
 ```bash
 lin fmt --check .
-lin check --deny-warnings .
+lin check --deny-warnings --include-tests .
 lin test --no-cache -v .
-lin bench . --samples 5 --time 200ms
+lin test --no-cache --opt speed -v .
+lin test --no-cache --race .
+lin test --no-cache --ubsan .
+lin bench --opt speed --time 100ms --samples 3 .
 ```
+
+## Benchmarks (`0.2.3`, Lin `0.22.0`, `aarch64-macos`)
+
+Measured with `lin bench --opt speed --time 100ms --samples 3 .`:
+
+| Benchmark | Median | Mean | B/op | allocs/op |
+| --- | ---: | ---: | ---: | ---: |
+| `BenchCandidateLibraryPaths` | `852.8 ns` | `857.0 ns` | `402 B` | `5` |
+| `BenchCandidateLibraryPathsOverride` | `602.6 ns` | `606.8 ns` | `305 B` | `4` |
 
 ## Upstream Header License
 
